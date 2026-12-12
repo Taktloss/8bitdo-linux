@@ -1,0 +1,409 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EightBitDo.Gui.ViewModels"
+             xmlns:views="using:EightBitDo.Gui.Views"
+             x:Class="EightBitDo.Gui.Views.MacrosPage" x:DataType="vm:ProfileEditorViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+            <Setter Property="Margin" Value="1,0,0,5"/>
+        </Style>
+        <Style Selector="Border.code">
+            <Setter Property="Background" Value="#181b20"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="6,1,6,2"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+        <Style Selector="Border.code TextBlock">
+            <Setter Property="FontFamily" Value="Noto Sans Mono, DejaVu Sans Mono, monospace"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource AccentHiBrush}"/>
+        </Style>
+        <!-- recording -->
+        <Style Selector="Button.rec">
+            <Setter Property="Padding" Value="12,6"/>
+        </Style>
+        <Style Selector="Button.rec.on">
+            <Setter Property="Background" Value="#3a1d22"/>
+            <Setter Property="BorderBrush" Value="#e5484d"/>
+            <Setter Property="Foreground" Value="#ffb4b6"/>
+        </Style>
+        <Style Selector="Ellipse.pulse">
+            <Style.Animations>
+                <Animation Duration="0:0:1.1" IterationCount="Infinite" PlaybackDirection="Alternate">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.25"/></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Border.recpanel">
+            <Setter Property="Background" Value="#24171a"/>
+            <Setter Property="BorderBrush" Value="#5c2a30"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14,10"/>
+        </Style>
+        <Style Selector="Border.keycap">
+            <Setter Property="Background" Value="{StaticResource AccentSoftBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Padding" Value="8,2"/>
+        </Style>
+        <!-- live recording panel -->
+        <Style Selector="Border.bigcap">
+            <Setter Property="Background" Value="#2b3d6b"/>
+            <Setter Property="BorderBrush" Value="{StaticResource AccentHiBrush}"/>
+            <Setter Property="BorderThickness" Value="1,1,1,3"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14,6"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="MinWidth" Value="48"/>
+        </Style>
+        <Style Selector="Border.bigcap TextBlock">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="#eef3ff"/>
+        </Style>
+        <Style Selector="TextBlock.reclabel">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="LetterSpacing" Value="1.2"/>
+            <Setter Property="Foreground" Value="#ff8a8e"/>
+        </Style>
+        <!-- step cards -->
+        <Style Selector="Button.stepcard">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.stepcard:pointerover /template/ ContentPresenter, Button.stepcard:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border.sc">
+            <Setter Property="Width" Value="104"/>
+            <Setter Property="Height" Value="70"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="8,6,8,7"/>
+            <Setter Property="Background" Value="#1e2530"/>
+            <Setter Property="BorderBrush" Value="#2f3a4c"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Border.sc.pause">
+            <Setter Property="Background" Value="#191b20"/>
+            <Setter Property="BorderBrush" Value="#2a2d34"/>
+        </Style>
+        <Style Selector="Button.stepcard:pointerover Border.sc">
+            <Setter Property="BorderBrush" Value="#56627a"/>
+        </Style>
+        <Style Selector="Border.sc.sel">
+            <Setter Property="BorderBrush" Value="{StaticResource AccentHiBrush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Background" Value="#243354"/>
+        </Style>
+        <Style Selector="Border.sc.new">
+            <Setter Property="BorderBrush" Value="#e5484d"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="Border.cap">
+            <Setter Property="Background" Value="#33405a"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="5,0,5,1"/>
+            <Setter Property="Margin" Value="0,0,3,3"/>
+        </Style>
+        <Style Selector="Border.cap TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#e6edff"/>
+        </Style>
+        <Style Selector="Border.editor">
+            <Setter Property="Background" Value="#1a1f28"/>
+            <Setter Property="BorderBrush" Value="#34405a"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14,10,14,12"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="*,16,248">
+        <DockPanel>
+            <!-- toolbar -->
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <Button DockPanel.Dock="Right" Command="{Binding AddMacroCommand}"
+                        ToolTip.Tip="Neues Makro anlegen (höchstens 4 pro Profil)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Path Classes="ico sm" Data="{StaticResource IcoPlus}"/>
+                        <TextBlock Text="Makro hinzufügen" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock Classes="h2" Text="Makros"/>
+                    <TextBlock Classes="dim small" Text="{Binding MacroUsage}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+
+            <Panel>
+                <!-- empty state -->
+                <Border Classes="card" IsVisible="{Binding !HasMacros}" VerticalAlignment="Top" Padding="24">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                        <Path Classes="ico" Data="{StaticResource IcoMacros}" Stroke="{StaticResource FaintBrush}"
+                              HorizontalAlignment="Center" RenderTransform="scale(1.4)" Margin="0,4,0,10"/>
+                        <TextBlock Text="Noch keine Makros in diesem Profil" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+                        <TextBlock Classes="dim small" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                                   Text="Ein Makro spielt eine Tastenfolge ab, wenn du ein Paddle hinten (PR, PL) oder eine der kleinen Tasten oben (R4, L4) drückst."/>
+                    </StackPanel>
+                </Border>
+
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Macros}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MacroEditorViewModel">
+                                <Border Classes="card" Margin="0,0,0,12">
+                                    <StackPanel Spacing="4">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Classes="quiet danger" VerticalAlignment="Top" Padding="7" Margin="8,18,0,0"
+                                                    ToolTip.Tip="Makro entfernen"
+                                                    Command="{Binding $parent[UserControl].((vm:ProfileEditorViewModel)DataContext).RemoveMacroCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <Path Classes="ico sm" Data="{StaticResource IcoTrash}"/>
+                                            </Button>
+                                            <WrapPanel>
+                                                <StackPanel Width="200" Margin="0,0,12,8">
+                                                    <TextBlock Classes="field" Text="Name"/>
+                                                    <TextBox Text="{Binding Name}" MaxLength="16" Watermark="Name"/>
+                                                </StackPanel>
+                                                <StackPanel Width="104" Margin="0,0,12,8">
+                                                    <TextBlock Classes="field" Text="Auslöser"/>
+                                                    <ComboBox ItemsSource="{x:Static vm:MacroEditorViewModel.Triggers}" SelectedItem="{Binding Trigger}"
+                                                              HorizontalAlignment="Stretch">
+                                                        <ComboBox.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding Converter={x:Static vm:Converters.TriggerName}}"/>
+                                                            </DataTemplate>
+                                                        </ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Margin="0,0,0,8">
+                                                    <TextBlock Classes="field" Text="Wiederholungen"/>
+                                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                                        <NumericUpDown Value="{Binding Cycles}" Minimum="1" Maximum="99" FormatString="0" Width="112"
+                                                                       IsEnabled="{Binding !Forever}"/>
+                                                        <CheckBox Content="endlos" IsChecked="{Binding Forever}"
+                                                                  ToolTip.Tip="Läuft, bis der Auslöser erneut gedrückt wird"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </WrapPanel>
+                                        </DockPanel>
+                                        <!-- record bar -->
+                                        <DockPanel Margin="0,4,0,0">
+                                            <Button DockPanel.Dock="Left" Classes="rec" Classes.on="{Binding IsRecording}"
+                                                    Command="{Binding ToggleRecordCommand}"
+                                                    ToolTip.Tip="Tastenfolge direkt am Controller einspielen. Die Zeit zwischen den Tasten wird mit aufgenommen.">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <Panel Width="12" Height="12" VerticalAlignment="Center">
+                                                        <Ellipse Fill="#e5484d" IsVisible="{Binding !IsRecording}"/>
+                                                        <Ellipse Classes="pulse" Fill="#e5484d" IsVisible="{Binding IsRecording}"/>
+                                                    </Panel>
+                                                    <TextBlock Text="Aufnehmen" IsVisible="{Binding !IsRecording}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="Stopp" IsVisible="{Binding IsRecording}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <TextBlock DockPanel.Dock="Right" Classes="dim small" Text="{Binding Summary}" VerticalAlignment="Center"/>
+                                            <TextBlock Classes="dim small" Text="{Binding RecordInfo}" VerticalAlignment="Center" Margin="12,0"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+
+                                        <!-- live panel while recording -->
+                                        <Border Classes="recpanel" IsVisible="{Binding IsRecording}" Margin="0,8,0,0" Padding="16,12">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="64">
+                                                <StackPanel VerticalAlignment="Center" Spacing="2" MinWidth="96">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <Ellipse Classes="pulse" Width="9" Height="9" Fill="#e5484d" VerticalAlignment="Center"/>
+                                                        <TextBlock Classes="reclabel" Text="AUFNAHME"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding RecordTime}" FontSize="26" FontWeight="Bold" FontFeatures="tnum" Foreground="#ffe4e5"/>
+                                                </StackPanel>
+                                                <Panel Grid.Column="1" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <TextBlock Text="Drück die erste Taste am Controller …" IsVisible="{Binding WaitingForFirstPress}"
+                                                               Foreground="#ffb4b6" FontSize="15" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="keine Taste gedrückt" Foreground="#8d7275" FontSize="14" VerticalAlignment="Center"
+                                                               HorizontalAlignment="Center">
+                                                        <TextBlock.IsVisible>
+                                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                                <Binding Path="!WaitingForFirstPress"/>
+                                                                <Binding Path="LiveKeys" Converter="{x:Static StringConverters.IsNullOrEmpty}"/>
+                                                            </MultiBinding>
+                                                        </TextBlock.IsVisible>
+                                                    </TextBlock>
+                                                    <ItemsControl ItemsSource="{Binding LiveKeyCaps}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="x:String">
+                                                                <Border Classes="bigcap"><TextBlock Text="{Binding}"/></Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Panel>
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
+                                                    <TextBlock Text="{Binding RecordCount}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="#ffe4e5"/>
+                                                    <TextBlock Classes="faint small" Text="max. 200 · Stopp beendet" HorizontalAlignment="Right"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+
+                                        <!-- timeline: wrapping step cards, newest stays in view while recording -->
+                                        <Border Background="#15171b" CornerRadius="8" Padding="10,10,4,4" Margin="0,8,0,0"
+                                                IsVisible="{Binding HasTimeline}">
+                                            <ScrollViewer MaxHeight="248" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                                                          views:AutoScroll.ToEnd="{Binding IsRecording}">
+                                                <ItemsControl ItemsSource="{Binding Timeline}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:StepBlock">
+                                                            <Button Classes="stepcard" ToolTip.Tip="{Binding Tip}"
+                                                                    Command="{Binding Click}"
+                                                                    CommandParameter="{Binding}">
+                                                                <Border Classes="sc" Classes.pause="{Binding IsPause}" Classes.sel="{Binding IsSelected}"
+                                                                        Classes.new="{Binding IsNew}">
+                                                                    <DockPanel>
+                                                                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,3">
+                                                                            <TextBlock Classes="faint" FontSize="11" Text="{Binding Number}"/>
+                                                                            <TextBlock Classes="dim" FontSize="11" FontFeatures="tnum" Text="{Binding Duration}"
+                                                                                       HorizontalAlignment="Right"/>
+                                                                        </DockPanel>
+                                                                        <Border DockPanel.Dock="Bottom" Height="3" CornerRadius="2" HorizontalAlignment="Left"
+                                                                                Width="{Binding Bar}" Background="{StaticResource AccentBrush}" Opacity="0.8"/>
+                                                                        <Panel>
+                                                                            <TextBlock Text="Pause" IsVisible="{Binding IsPause}" FontStyle="Italic"
+                                                                                       Classes="faint" FontSize="12" VerticalAlignment="Center"/>
+                                                                            <ItemsControl ItemsSource="{Binding Keys}" ClipToBounds="True">
+                                                                                <ItemsControl.ItemsPanel>
+                                                                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                                                                </ItemsControl.ItemsPanel>
+                                                                                <ItemsControl.ItemTemplate>
+                                                                                    <DataTemplate x:DataType="x:String">
+                                                                                        <Border Classes="cap"><TextBlock Text="{Binding}"/></Border>
+                                                                                    </DataTemplate>
+                                                                                </ItemsControl.ItemTemplate>
+                                                                            </ItemsControl>
+                                                                        </Panel>
+                                                                    </DockPanel>
+                                                                </Border>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                        </Border>
+                                        <TextBlock Text="{Binding StepsError}" IsVisible="{Binding HasStepsError}"
+                                                   Foreground="{StaticResource WarnBrush}" FontSize="12" TextWrapping="Wrap"/>
+
+                                        <!-- step editor -->
+                                        <Border Classes="editor" Margin="0,8,0,0" IsVisible="{Binding HasSelection}">
+                                            <StackPanel Spacing="10">
+                                                <DockPanel>
+                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+                                                        <Button Padding="8,4" Content="◀" Command="{Binding MoveStepCommand}" CommandParameter="left"
+                                                                ToolTip.Tip="Schritt nach vorne schieben"/>
+                                                        <Button Padding="8,4" Content="▶" Command="{Binding MoveStepCommand}" CommandParameter="right"
+                                                                ToolTip.Tip="Schritt nach hinten schieben"/>
+                                                        <Button Padding="10,4" Content="Duplizieren" Command="{Binding DuplicateStepCommand}"/>
+                                                        <Button Padding="8,4" Classes="quiet danger" Command="{Binding DeleteStepCommand}" ToolTip.Tip="Schritt löschen">
+                                                            <Path Classes="ico sm" Data="{StaticResource IcoTrash}"/>
+                                                        </Button>
+                                                        <Button Padding="9,4" Classes="quiet" Content="✕" Command="{Binding CloseStepEditorCommand}"
+                                                                ToolTip.Tip="Bearbeiten schließen"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding SelectedTitle}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                                <Grid ColumnDefinitions="Auto,14,*" RowDefinitions="Auto,10,Auto">
+                                                    <TextBlock Classes="field" Text="Tasten" VerticalAlignment="Top" Margin="0,6,0,0"/>
+                                                    <ItemsControl Grid.Column="2" ItemsSource="{Binding EditKeys}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><UniformGrid Columns="8"/></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:StepKeyChip">
+                                                                <Button Classes="chip" Classes.on="{Binding IsOn}" Content="{Binding Text}"
+                                                                        Command="{Binding Toggle}"
+                                                                        CommandParameter="{Binding}"/>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <TextBlock Grid.Row="2" Classes="field" Text="Dauer" VerticalAlignment="Center" Margin="0"/>
+                                                    <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal" Spacing="10">
+                                                        <NumericUpDown Value="{Binding SelectedDuration}" Minimum="10" Maximum="65535" Increment="10"
+                                                                       FormatString="0" Width="130"/>
+                                                        <TextBlock Classes="dim small" Text="ms · keine Taste an = Pause" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- add steps by hand -->
+                                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,8,0,0" IsVisible="{Binding !IsRecording}">
+                                            <Button Padding="10,4" Command="{Binding AddStepCommand}" ToolTip.Tip="Neuen Tastenschritt hinter dem ausgewählten einfügen">
+                                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                                    <Path Classes="ico sm" Data="{StaticResource IcoPlus}"/>
+                                                    <TextBlock Text="Schritt" FontSize="12" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Padding="10,4" Command="{Binding InsertPauseCommand}" ToolTip.Tip="Pause hinter dem ausgewählten Schritt einfügen">
+                                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                                    <Path Classes="ico sm" Data="{StaticResource IcoPlus}"/>
+                                                    <TextBlock Text="Pause" FontSize="12" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <TextBlock Classes="faint small" Text="Schritt anklicken zum Bearbeiten" VerticalAlignment="Center" Margin="6,0,0,0"
+                                                       IsVisible="{Binding HasTimeline}"/>
+                                        </StackPanel>
+
+                                        <Expander Header="Schritte als Text bearbeiten" Margin="0,6,0,0" HorizontalAlignment="Stretch"
+                                                  IsEnabled="{Binding !IsRecording}">
+                                            <TextBox Text="{Binding StepsText}" AcceptsReturn="True"
+                                                     FontFamily="Noto Sans Mono, DejaVu Sans Mono, monospace" FontSize="13"
+                                                     MinHeight="104" MaxHeight="280" TextWrapping="NoWrap" Padding="10,8"/>
+                                        </Expander>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Panel>
+        </DockPanel>
+
+        <!-- syntax reference -->
+        <Border Grid.Column="2" Classes="card" VerticalAlignment="Top">
+            <StackPanel Spacing="10">
+                <TextBlock Classes="h2" Text="So schreibst du Schritte"/>
+                <TextBlock Classes="dim small" TextWrapping="Wrap" LineHeight="18"
+                           Text="Am einfachsten: „Aufnehmen“ drücken, die Folge am Controller spielen, „Stopp“. Pausen zwischen den Tasten werden mitgenommen. Danach einen Schritt anklicken, um Tasten oder Dauer zu ändern, ihn zu verschieben oder zu löschen."/>
+                <Border Classes="divider"/>
+                <TextBlock Classes="dim small" TextWrapping="Wrap" LineHeight="18"
+                           Text="Von Hand: jede Zeile Tasten, dann Dauer in Millisekunden."/>
+                <Grid ColumnDefinitions="Auto,10,*" RowDefinitions="Auto,6,Auto,6,Auto">
+                    <Border Classes="code"><TextBlock Text="A 120"/></Border>
+                    <TextBlock Grid.Column="2" Classes="dim small" Text="A für 120 ms" VerticalAlignment="Center"/>
+                    <Border Grid.Row="2" Classes="code"><TextBlock Text="A+B 80"/></Border>
+                    <TextBlock Grid.Row="2" Grid.Column="2" Classes="dim small" Text="A und B zusammen" VerticalAlignment="Center"/>
+                    <Border Grid.Row="4" Classes="code"><TextBlock Text="- 500"/></Border>
+                    <TextBlock Grid.Row="4" Grid.Column="2" Classes="dim small" Text="500 ms Pause" VerticalAlignment="Center"/>
+                </Grid>
+                <TextBlock Classes="dim small" TextWrapping="Wrap" LineHeight="18"
+                           Text="Optional L=x,y oder R=x,y für eine Stick-Position (0–255, 127 = Mitte)."/>
+                <Border Classes="divider"/>
+                <TextBlock Classes="dim small" TextWrapping="Wrap" LineHeight="18"
+                           Text="Tastennamen meinen die Beschriftung am Controller. Antippen des Auslösers startet das Makro, erneutes Antippen stoppt es."/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

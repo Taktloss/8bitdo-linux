@@ -1,0 +1,594 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="EightBitDo.Gui.App"
+             xmlns:local="using:EightBitDo.Gui"
+             RequestedThemeVariant="Dark">
+
+    <Application.DataTemplates>
+        <local:ViewLocator/>
+    </Application.DataTemplates>
+
+    <Application.Resources>
+        <!-- ================= colour tokens: cool graphite workbench, one blue accent ================= -->
+        <Color x:Key="Bg">#15171b</Color>          <!-- window / content area -->
+        <Color x:Key="Side">#1b1e23</Color>        <!-- sidebar -->
+        <Color x:Key="Panel">#20242a</Color>       <!-- cards -->
+        <Color x:Key="Panel2">#282d34</Color>      <!-- raised controls inside cards -->
+        <Color x:Key="Panel3">#30363e</Color>      <!-- hover on raised -->
+        <Color x:Key="Line">#2c3138</Color>        <!-- hairlines -->
+        <Color x:Key="Line2">#3a4049</Color>       <!-- control borders -->
+        <Color x:Key="Fg">#e6e8eb</Color>
+        <Color x:Key="Dim">#8c939d</Color>
+        <Color x:Key="Faint">#5f6670</Color>
+        <Color x:Key="Accent">#3fa9e6</Color>
+        <Color x:Key="AccentHi">#62bbee</Color>
+        <Color x:Key="AccentLo">#2f8fc7</Color>
+        <Color x:Key="AccentSoft">#1b3445</Color>
+        <Color x:Key="Warn">#f0a43a</Color>
+        <Color x:Key="WarnSoft">#3a2c17</Color>
+        <Color x:Key="Ok">#46c28a</Color>
+        <Color x:Key="OkSoft">#173326</Color>
+
+        <SolidColorBrush x:Key="BgBrush" Color="{StaticResource Bg}"/>
+        <SolidColorBrush x:Key="SideBrush" Color="{StaticResource Side}"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="{StaticResource Panel}"/>
+        <SolidColorBrush x:Key="Panel2Brush" Color="{StaticResource Panel2}"/>
+        <SolidColorBrush x:Key="Panel3Brush" Color="{StaticResource Panel3}"/>
+        <SolidColorBrush x:Key="LineBrush" Color="{StaticResource Line}"/>
+        <SolidColorBrush x:Key="Line2Brush" Color="{StaticResource Line2}"/>
+        <SolidColorBrush x:Key="FgBrush" Color="{StaticResource Fg}"/>
+        <SolidColorBrush x:Key="DimBrush" Color="{StaticResource Dim}"/>
+        <SolidColorBrush x:Key="FaintBrush" Color="{StaticResource Faint}"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource Accent}"/>
+        <SolidColorBrush x:Key="AccentHiBrush" Color="{StaticResource AccentHi}"/>
+        <SolidColorBrush x:Key="AccentLoBrush" Color="{StaticResource AccentLo}"/>
+        <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentSoft}"/>
+        <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource Warn}"/>
+        <SolidColorBrush x:Key="WarnSoftBrush" Color="{StaticResource WarnSoft}"/>
+        <SolidColorBrush x:Key="OkBrush" Color="{StaticResource Ok}"/>
+        <SolidColorBrush x:Key="OkSoftBrush" Color="{StaticResource OkSoft}"/>
+
+        <!-- soft spotlight behind the controller illustration -->
+        <RadialGradientBrush x:Key="StageBrush" Center="50%,46%" GradientOrigin="50%,46%" RadiusX="58%" RadiusY="62%">
+            <GradientStop Offset="0" Color="#262b33"/>
+            <GradientStop Offset="0.6" Color="#1c1f25"/>
+            <GradientStop Offset="1" Color="#181a1f"/>
+        </RadialGradientBrush>
+
+        <!-- controller artwork -->
+        <SolidColorBrush x:Key="PadBody" Color="#d9d9dc"/>
+        <SolidColorBrush x:Key="PadShade" Color="#bfc0c4"/>
+        <SolidColorBrush x:Key="PadDark" Color="#2a2a2d"/>
+
+        <!-- ================= Fluent overrides (looked up before the theme's own) ================= -->
+        <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+        <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
+
+        <SolidColorBrush x:Key="ButtonBackground" Color="{StaticResource Panel2}"/>
+        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{StaticResource Panel3}"/>
+        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#252a30"/>
+        <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#1e2227"/>
+        <SolidColorBrush x:Key="ButtonForeground" Color="{StaticResource Fg}"/>
+        <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#ffffff"/>
+        <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{StaticResource Fg}"/>
+        <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="{StaticResource Faint}"/>
+        <SolidColorBrush x:Key="ButtonBorderBrush" Color="{StaticResource Line2}"/>
+        <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#4a515b"/>
+        <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{StaticResource Line2}"/>
+        <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="{StaticResource Line}"/>
+        <Thickness x:Key="ButtonBorderThemeThickness">1</Thickness>
+
+        <SolidColorBrush x:Key="RepeatButtonBackground" Color="{StaticResource Panel2}"/>
+        <SolidColorBrush x:Key="RepeatButtonBackgroundPointerOver" Color="{StaticResource Panel3}"/>
+        <SolidColorBrush x:Key="RepeatButtonBorderBrush" Color="Transparent"/>
+        <SolidColorBrush x:Key="RepeatButtonBackgroundDisabled" Color="Transparent"/>
+        <SolidColorBrush x:Key="RepeatButtonForegroundDisabled" Color="{StaticResource Faint}"/>
+        <SolidColorBrush x:Key="RepeatButtonBorderBrushDisabled" Color="Transparent"/>
+
+        <SolidColorBrush x:Key="TextControlBackground" Color="#181b20"/>
+        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1b1f24"/>
+        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#14171b"/>
+        <SolidColorBrush x:Key="TextControlBorderBrush" Color="{StaticResource Line2}"/>
+        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#4a515b"/>
+        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{StaticResource Accent}"/>
+        <SolidColorBrush x:Key="TextControlForeground" Color="{StaticResource Fg}"/>
+        <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{StaticResource Fg}"/>
+        <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{StaticResource Faint}"/>
+        <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#2f6f99"/>
+        <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+
+        <SolidColorBrush x:Key="ComboBoxBackground" Color="#181b20"/>
+        <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1b1f24"/>
+        <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource Line2}"/>
+        <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#4a515b"/>
+        <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource Panel}"/>
+        <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource Line2}"/>
+
+        <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="{StaticResource Panel}"/>
+        <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="{StaticResource Line2}"/>
+        <SolidColorBrush x:Key="ToolTipBackground" Color="#2a2f36"/>
+        <SolidColorBrush x:Key="ToolTipBorderBrush" Color="{StaticResource Line2}"/>
+        <SolidColorBrush x:Key="ToolTipForeground" Color="{StaticResource Fg}"/>
+
+        <SolidColorBrush x:Key="SliderTrackFill" Color="{StaticResource Line2}"/>
+        <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#4a515b"/>
+        <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#4a515b"/>
+        <SolidColorBrush x:Key="SliderTickBarFill" Color="{StaticResource Faint}"/>
+
+        <SolidColorBrush x:Key="ToggleSwitchFillOff" Color="#181b20"/>
+        <SolidColorBrush x:Key="ToggleSwitchFillOffPointerOver" Color="#1e2227"/>
+        <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="#535a64"/>
+        <SolidColorBrush x:Key="ToggleSwitchStrokeOffPointerOver" Color="#6b737e"/>
+        <SolidColorBrush x:Key="ToggleSwitchKnobFillOff" Color="#9aa1ab"/>
+        <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPointerOver" Color="#c3c8cf"/>
+        <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#0f1a22"/>
+        <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#0f1a22"/>
+
+        <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#3a4049"/>
+
+        <!-- ================= icons: 24×24 stroke geometry, drawn for this app ================= -->
+        <StreamGeometry x:Key="IcoMapping">M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l1 5.1a2.4 2.4 0 0 1-4.1 2.1L15.6 16H8.4l-2.2 2.3a2.4 2.4 0 0 1-4.1-2.1l1-5.1A4.5 4.5 0 0 1 7.5 7.5z M8 10.3v3.4 M6.3 12h3.4 M15.6 11.2h0.1 M17.6 13.2h0.1</StreamGeometry>
+        <StreamGeometry x:Key="IcoMacros">M4 6h11 M4 11h7 M4 16h5 M4 21h0.1 M14 13.5v7l6-3.5z</StreamGeometry>
+        <StreamGeometry x:Key="IcoSticks">M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z M8.5 12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0z M12 3v2.5 M12 18.5V21 M3 12h2.5 M18.5 12H21</StreamGeometry>
+        <StreamGeometry x:Key="IcoTriggers">M3.5 3.5v17h17 M3.5 17h4.5l8-10h4.5</StreamGeometry>
+        <StreamGeometry x:Key="IcoVibration">M9.5 4.5h5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 18V6a1.5 1.5 0 0 1 1.5-1.5z M4.5 8.5v7 M19.5 8.5v7 M1.5 10.5v3 M22.5 10.5v3</StreamGeometry>
+        <StreamGeometry x:Key="IcoExtras">M4 7h9 M18 7h2 M4 17h2 M11 17h9 M15.5 4.5v5 M8.5 14.5v5</StreamGeometry>
+        <StreamGeometry x:Key="IcoRefresh">M20 12a8 8 0 1 1-2.4-5.7 M20 4v4.5h-4.5</StreamGeometry>
+        <StreamGeometry x:Key="IcoUpload">M12 15V4 M7.5 8.5L12 4l4.5 4.5 M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15</StreamGeometry>
+        <StreamGeometry x:Key="IcoUndo">M9 5L4.5 9.5 9 14 M4.5 9.5h10a5 5 0 0 1 0 10H11</StreamGeometry>
+        <StreamGeometry x:Key="IcoPlus">M12 5v14 M5 12h14</StreamGeometry>
+        <StreamGeometry x:Key="IcoTrash">M4.5 7h15 M9.5 7V4.5h5V7 M6.5 7l1 12.5h9l1-12.5 M10.5 11v5 M13.5 11v5</StreamGeometry>
+        <StreamGeometry x:Key="IcoMore">M5.5 12h0.1 M12 12h0.1 M18.5 12h0.1</StreamGeometry>
+        <StreamGeometry x:Key="IcoInfo">M12 3a9 9 0 1 0 0.01 0z M12 11v5.5 M12 7.8h0.1</StreamGeometry>
+        <StreamGeometry x:Key="IcoBlock">M12 3a9 9 0 1 0 0.01 0z M5.6 5.6l12.8 12.8</StreamGeometry>
+        <StreamGeometry x:Key="IcoReset">M4 12a8 8 0 1 0 2.4-5.7 M4 4v4.5h4.5</StreamGeometry>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Dark" Accent="#3fa9e6" RegionColor="#15171b"
+                                       BaseHigh="#e6e8eb" ChromeMediumLow="#20242a" ChromeLow="#1b1e23"/>
+            </FluentTheme.Palettes>
+        </FluentTheme>
+
+        <Style Selector="Window">
+            <Setter Property="Background" Value="{StaticResource BgBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource FgBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+
+        <!-- ================= typography scale: 11 / 12 / 13 / 15 / 20 ================= -->
+        <Style Selector="TextBlock.h1">
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="TextBlock.h2">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+        </Style>
+        <Style Selector="TextBlock.dim">
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+        </Style>
+        <Style Selector="TextBlock.faint">
+            <Setter Property="Foreground" Value="{StaticResource FaintBrush}"/>
+        </Style>
+        <Style Selector="TextBlock.small">
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <!-- numeric readouts: tabular figures so values don't jitter -->
+        <Style Selector="TextBlock.value">
+            <Setter Property="FontFeatures" Value="+tnum"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.mono">
+            <Setter Property="FontFamily" Value="Noto Sans Mono, DejaVu Sans Mono, monospace"/>
+        </Style>
+
+        <!-- ================= surfaces ================= -->
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+        <Style Selector="Border.divider">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Background" Value="{StaticResource LineBrush}"/>
+        </Style>
+        <!-- small status pills -->
+        <Style Selector="Border.pill">
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="8,2,10,3"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.pill.warn"><Setter Property="Background" Value="{StaticResource WarnSoftBrush}"/></Style>
+        <Style Selector="Border.pill.ok"><Setter Property="Background" Value="{StaticResource OkSoftBrush}"/></Style>
+        <Style Selector="Border.pill TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+        </Style>
+        <Style Selector="Border.pill.warn TextBlock"><Setter Property="Foreground" Value="{StaticResource WarnBrush}"/></Style>
+        <Style Selector="Border.pill.ok TextBlock"><Setter Property="Foreground" Value="{StaticResource OkBrush}"/></Style>
+
+        <!-- icons -->
+        <Style Selector="Path.ico">
+            <Setter Property="StrokeThickness" Value="1.7"/>
+            <Setter Property="StrokeLineCap" Value="Round"/>
+            <Setter Property="StrokeJoin" Value="Round"/>
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Stretch" Value="None"/>
+        </Style>
+        <Style Selector="Path.ico.sm">
+            <Setter Property="RenderTransform" Value="scale(0.75)"/>
+            <Setter Property="Margin" Value="-3"/>
+        </Style>
+
+        <!-- ================= buttons ================= -->
+        <Style Selector="Button">
+            <Setter Property="Padding" Value="12,6"/>
+        </Style>
+        <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+        </Style>
+
+        <!-- primary: the one action that writes to the controller -->
+        <Style Selector="Button.primary">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Foreground" Value="#0b1822"/>
+        </Style>
+        <Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="#0b1822"/>
+        </Style>
+        <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource AccentHiBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource AccentHiBrush}"/>
+            <Setter Property="Foreground" Value="#0b1822"/>
+        </Style>
+        <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource AccentLoBrush}"/>
+        </Style>
+        <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource Panel2Brush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Panel2Brush}"/>
+            <Setter Property="Foreground" Value="{StaticResource FaintBrush}"/>
+        </Style>
+        <Style Selector="Button.primary Path.ico">
+            <Setter Property="Stroke" Value="#0b1822"/>
+        </Style>
+        <Style Selector="Button.primary:disabled Path.ico">
+            <Setter Property="Stroke" Value="{StaticResource FaintBrush}"/>
+        </Style>
+
+        <!-- quiet: text-like button (secondary actions, icon buttons) -->
+        <Style Selector="Button.quiet /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.quiet">
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+        </Style>
+        <Style Selector="Button.quiet:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#14ffffff"/>
+            <Setter Property="Foreground" Value="{StaticResource FgBrush}"/>
+        </Style>
+        <Style Selector="Button.quiet:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0cffffff"/>
+        </Style>
+        <Style Selector="Button.quiet:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource FaintBrush}"/>
+        </Style>
+        <Style Selector="Button.quiet Path.ico">
+            <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}"/>
+        </Style>
+        <Style Selector="Button.quiet:pointerover Path.ico">
+            <Setter Property="Stroke" Value="{StaticResource FgBrush}"/>
+        </Style>
+        <Style Selector="Button.quiet:disabled Path.ico">
+            <Setter Property="Stroke" Value="{StaticResource FaintBrush}"/>
+        </Style>
+        <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="#ff8a7a"/>
+            <Setter Property="Background" Value="#1fff6a55"/>
+        </Style>
+        <Style Selector="Button.danger:pointerover Path.ico">
+            <Setter Property="Stroke" Value="#ff8a7a"/>
+        </Style>
+        <Style Selector="Button Path.ico">
+            <Setter Property="Stroke" Value="{StaticResource FgBrush}"/>
+        </Style>
+        <Style Selector="Button:disabled Path.ico">
+            <Setter Property="Stroke" Value="{StaticResource FaintBrush}"/>
+        </Style>
+
+        <!-- ================= top navigation: icon above label, accent underline ================= -->
+        <Style Selector="RadioButton.nav">
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="root" Background="Transparent" Padding="14,6,14,0" MinWidth="76" CornerRadius="8,8,0,0">
+                        <Grid RowDefinitions="Auto,Auto,Auto">
+                            <Path Classes="ico" Data="{TemplateBinding Tag}" Stroke="{TemplateBinding Foreground}"
+                                  HorizontalAlignment="Center"/>
+                            <ContentPresenter Grid.Row="1" Content="{TemplateBinding Content}" HorizontalAlignment="Center"
+                                              Foreground="{TemplateBinding Foreground}" FontSize="12" Margin="0,3,0,7"/>
+                            <Border Grid.Row="2" Name="bar" Height="2" CornerRadius="1" Background="Transparent" Margin="2,0"/>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.nav:pointerover">
+            <Setter Property="Foreground" Value="{StaticResource FgBrush}"/>
+        </Style>
+        <Style Selector="RadioButton.nav:pointerover /template/ Border#root">
+            <Setter Property="Background" Value="#0affffff"/>
+        </Style>
+        <Style Selector="RadioButton.nav:checked">
+            <Setter Property="Foreground" Value="{StaticResource FgBrush}"/>
+        </Style>
+        <Style Selector="RadioButton.nav:checked /template/ Path">
+            <Setter Property="Stroke" Value="{StaticResource AccentBrush}"/>
+        </Style>
+        <Style Selector="RadioButton.nav:checked /template/ Border#bar">
+            <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+        </Style>
+        <Style Selector="RadioButton.nav:focus-visible /template/ Border#root">
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="RadioButton.nav:disabled">
+            <Setter Property="Foreground" Value="{StaticResource FaintBrush}"/>
+        </Style>
+
+        <!-- ================= segmented control (Vorne / Hinten) ================= -->
+        <Style Selector="Border.segmented">
+            <Setter Property="Background" Value="#1a1d22"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="3"/>
+        </Style>
+        <Style Selector="RadioButton.seg">
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="root" Background="Transparent" CornerRadius="6" Padding="14,5">
+                        <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="Center" FontSize="12" FontWeight="Medium"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.seg:pointerover"><Setter Property="Foreground" Value="{StaticResource FgBrush}"/></Style>
+        <Style Selector="RadioButton.seg:checked"><Setter Property="Foreground" Value="{StaticResource FgBrush}"/></Style>
+        <Style Selector="RadioButton.seg:checked /template/ Border#root">
+            <Setter Property="Background" Value="{StaticResource Panel3Brush}"/>
+        </Style>
+        <Style Selector="RadioButton.seg:focus-visible /template/ Border#root">
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <!-- ================= clickable controller parts (used by the generated drawing) ================= -->
+        <Style Selector="Button.part">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Content="{TemplateBinding Content}" Background="Transparent"/>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.part Ellipse.hl">
+            <Setter Property="Stroke" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.part Border.hl">
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.part:pointerover Ellipse.hl">
+            <Setter Property="Stroke" Value="#9fd4f2"/>
+        </Style>
+        <Style Selector="Button.part Path.hl">
+            <Setter Property="Stroke" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.part:pointerover Path.hl">
+            <Setter Property="Stroke" Value="#9fd4f2"/>
+        </Style>
+        <Style Selector="Button.part:pointerover Border.hl">
+            <Setter Property="BorderBrush" Value="#9fd4f2"/>
+        </Style>
+        <Style Selector="Button.callout Border.hov">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.callout:pointerover Border.hov">
+            <Setter Property="Background" Value="#18ffffff"/>
+        </Style>
+        <!-- live button test: held keys glow green (picture part and its callout) -->
+        <Style Selector="Button.part.down Ellipse.hl">
+            <Setter Property="Stroke" Value="#3ddc97"/>
+            <Setter Property="Fill" Value="#663ddc97"/>
+            <Setter Property="StrokeThickness" Value="3"/>
+        </Style>
+        <Style Selector="Button.part.down Border.hl">
+            <Setter Property="BorderBrush" Value="#3ddc97"/>
+            <Setter Property="Background" Value="#663ddc97"/>
+            <Setter Property="BorderThickness" Value="3"/>
+        </Style>
+        <Style Selector="Button.part.down Path.hl">
+            <Setter Property="Stroke" Value="#3ddc97"/>
+            <Setter Property="Fill" Value="#663ddc97"/>
+            <Setter Property="StrokeThickness" Value="3"/>
+        </Style>
+        <Style Selector="Button.callout.down Border.hov">
+            <Setter Property="Background" Value="#553ddc97"/>
+        </Style>
+        <!-- live test: keys the controller does not report (top R4/L4) are dimmed -->
+        <Style Selector="Button.part.blind">
+            <Setter Property="Opacity" Value="0.35"/>
+        </Style>
+        <Style Selector="Button.callout.blind">
+            <Setter Property="Opacity" Value="0.4"/>
+        </Style>
+        <Style Selector="Button.part:pressed">
+            <Setter Property="RenderTransform" Value="translate(0px,1px)"/>
+        </Style>
+
+        <!-- ================= output chips in the key picker ================= -->
+        <Style Selector="Button.chip">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="0,0,4,4"/>
+            <Setter Property="Padding" Value="2,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.chip /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#262b31"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource Panel3Brush}"/>
+            <Setter Property="BorderBrush" Value="#4a515b"/>
+        </Style>
+        <Style Selector="Button.chip.on /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource AccentSoftBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource AccentHiBrush}"/>
+        </Style>
+        <Style Selector="Button.chip.on:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#21405a"/>
+        </Style>
+
+        <!-- ================= toggles ================= -->
+        <Style Selector="ToggleSwitch">
+            <Setter Property="OnContent" Value="An"/>
+            <Setter Property="OffContent" Value="Aus"/>
+        </Style>
+        <!-- switch at the end of a settings row; the row text is the label -->
+        <Style Selector="ToggleSwitch.row">
+            <Setter Property="OnContent" Value=""/>
+            <Setter Property="OffContent" Value=""/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="12,0,-12,0"/>
+        </Style>
+        <Style Selector="ToggleSwitch.row /template/ ContentPresenter#PART_OnContentPresenter">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="ToggleSwitch.row /template/ ContentPresenter#PART_OffContentPresenter">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="ToggleSwitch.row /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+
+        <!-- settings row: label left, control right, hairline between rows -->
+        <Style Selector="DockPanel.row">
+            <Setter Property="MinHeight" Value="42"/>
+        </Style>
+        <Style Selector="DockPanel.row > TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource FgBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Slider">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,-6"/>
+        </Style>
+
+        <!-- ================= profile slot cards in the sidebar ================= -->
+        <Style Selector="ListBox.slots">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="ListBox.slots ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="ListBox.slots ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+        </Style>
+        <Style Selector="ListBox.slots ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0cffffff"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="ListBox.slots ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource Panel2Brush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line2Brush}"/>
+        </Style>
+        <Style Selector="ListBox.slots ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource Panel2Brush}"/>
+            <Setter Property="BorderBrush" Value="#4a515b"/>
+        </Style>
+        <Style Selector="ListBox.slots ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource Panel2Brush}"/>
+        </Style>
+        <Style Selector="ListBox.slots ListBoxItem:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource Panel2Brush}"/>
+        </Style>
+        <Style Selector="ListBox.slots ListBoxItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+        </Style>
+        <Style Selector="ListBox.slots ListBoxItem:disabled">
+            <Setter Property="Opacity" Value="0.55"/>
+        </Style>
+        <!-- slot number badge -->
+        <Style Selector="Border.slotbadge">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="#262a30"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line2Brush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected Border.slotbadge">
+            <Setter Property="Background" Value="{StaticResource AccentSoftBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected Border.slotbadge TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource AccentHiBrush}"/>
+        </Style>
+
+        <!-- connection dot -->
+        <Style Selector="Ellipse.dot">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Fill" Value="{StaticResource FaintBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Ellipse.dot.on"><Setter Property="Fill" Value="{StaticResource OkBrush}"/></Style>
+        <Style Selector="Ellipse.dot.warn"><Setter Property="Fill" Value="{StaticResource WarnBrush}"/></Style>
+    </Application.Styles>
+</Application>

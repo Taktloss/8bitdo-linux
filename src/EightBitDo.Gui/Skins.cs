@@ -1,0 +1,46 @@
+using System;
+using System.IO;
+using Avalonia.Media.Imaging;
+
+namespace EightBitDo.Gui;
+
+/// <summary>
+/// Optional photo skin for the controller drawing on the mapping page.
+/// Put your own cut-out photos (PNG with transparent background) into
+/// <c>~/.local/share/8bitdo-linux/skins/pro3/front.png</c> and/or <c>back.png</c>;
+/// if a file is missing, the built-in vector drawing is used for that side.
+/// The photos must show the pad framed like the vendor product renders (front: straight on,
+/// back: seen from behind, R4/PR on the left) – the clickable areas are placed for that framing.
+/// Override the folder with the environment variable <c>EIGHTBITDO_SKIN_DIR</c>.
+/// Images are never shipped with the app.
+/// </summary>
+public static class Skins
+{
+    public static string Dir { get; } =
+        Environment.GetEnvironmentVariable("EIGHTBITDO_SKIN_DIR") is { Length: > 0 } d
+            ? d
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "8bitdo-linux", "skins", "pro3");
+
+    public static Bitmap? FrontPhoto { get; } = Load("front.png");
+    public static Bitmap? BackPhoto { get; } = Load("back.png");
+
+    public static bool HasFrontPhoto => FrontPhoto != null;
+    public static bool NoFrontPhoto => FrontPhoto == null;
+    public static bool HasBackPhoto => BackPhoto != null;
+    public static bool NoBackPhoto => BackPhoto == null;
+
+    private static Bitmap? Load(string name)
+    {
+        var path = Path.Combine(Dir, name);
+        try
+        {
+            return File.Exists(path) ? new Bitmap(path) : null;
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine($"Skin-Bild {path} konnte nicht geladen werden: {e.Message}");
+            return null;
+        }
+    }
+}

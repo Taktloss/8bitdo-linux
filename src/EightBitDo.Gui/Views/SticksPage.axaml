@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EightBitDo.Gui.ViewModels"
+             xmlns:views="using:EightBitDo.Gui.Views"
+             x:Class="EightBitDo.Gui.Views.SticksPage" x:DataType="vm:ProfileEditorViewModel">
+    <UserControl.Styles>
+        <Style Selector="Grid.slider">
+            <Setter Property="MinHeight" Value="40"/>
+        </Style>
+    </UserControl.Styles>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16" MaxWidth="980" HorizontalAlignment="Stretch">
+            <views:LiveBar DataContext="{Binding $parent[Window].DataContext}"/>
+            <Grid ColumnDefinitions="*,16,*">
+                <!-- left stick -->
+                <Border Classes="card">
+                    <StackPanel>
+                        <TextBlock Classes="h2" Text="Linker Stick"/>
+                        <views:StickDiagram Height="176" Margin="0,12,0,4"
+                                            Deadzone="{Binding LeftStickDeadzone}" Range="{Binding LeftStickRange}"
+                                            InvertX="{Binding InvertLeftX.IsChecked}" InvertY="{Binding InvertLeftY.IsChecked}"
+                                            Live="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsLiveTest}" LiveIsOutput="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LiveGameView}"
+                                            LiveX="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LiveLX}" LiveY="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LiveLY}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="10" Height="10" CornerRadius="5" Background="#303fa9e6" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5"/>
+                                <TextBlock Classes="dim small" Text="Reichweite"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="10" Height="10" CornerRadius="5" Background="#121418" BorderBrush="{StaticResource FaintBrush}" BorderThickness="1"/>
+                                <TextBlock Classes="dim small" Text="Totzone"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Grid Classes="slider" ColumnDefinitions="92,*,48">
+                            <TextBlock Classes="label" Text="Totzone"/>
+                            <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding LeftStickDeadzone}"/>
+                            <TextBlock Grid.Column="2" Classes="value" Text="{Binding LeftStickDeadzone, StringFormat={}{0} %}"/>
+                        </Grid>
+                        <Grid Classes="slider" ColumnDefinitions="92,*,48">
+                            <TextBlock Classes="label" Text="Reichweite"/>
+                            <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding LeftStickRange}"/>
+                            <TextBlock Grid.Column="2" Classes="value" Text="{Binding LeftStickRange, StringFormat={}{0} %}"/>
+                        </Grid>
+                        <Border Classes="divider" Margin="0,8,0,2"/>
+                        <DockPanel Classes="row">
+                            <ToggleSwitch Classes="row" DockPanel.Dock="Right" IsChecked="{Binding InvertLeftX.IsChecked}"/>
+                            <TextBlock Classes="label" Text="X-Achse invertieren"/>
+                        </DockPanel>
+                        <DockPanel Classes="row">
+                            <ToggleSwitch Classes="row" DockPanel.Dock="Right" IsChecked="{Binding InvertLeftY.IsChecked}"/>
+                            <TextBlock Classes="label" Text="Y-Achse invertieren"/>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- right stick -->
+                <Border Grid.Column="2" Classes="card">
+                    <StackPanel>
+                        <TextBlock Classes="h2" Text="Rechter Stick"/>
+                        <views:StickDiagram Height="176" Margin="0,12,0,4"
+                                            Deadzone="{Binding RightStickDeadzone}" Range="{Binding RightStickRange}"
+                                            InvertX="{Binding InvertRightX.IsChecked}" InvertY="{Binding InvertRightY.IsChecked}"
+                                            Live="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsLiveTest}" LiveIsOutput="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LiveGameView}"
+                                            LiveX="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LiveRX}" LiveY="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LiveRY}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="10" Height="10" CornerRadius="5" Background="#303fa9e6" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5"/>
+                                <TextBlock Classes="dim small" Text="Reichweite"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="10" Height="10" CornerRadius="5" Background="#121418" BorderBrush="{StaticResource FaintBrush}" BorderThickness="1"/>
+                                <TextBlock Classes="dim small" Text="Totzone"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Grid Classes="slider" ColumnDefinitions="92,*,48">
+                            <TextBlock Classes="label" Text="Totzone"/>
+                            <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding RightStickDeadzone}"/>
+                            <TextBlock Grid.Column="2" Classes="value" Text="{Binding RightStickDeadzone, StringFormat={}{0} %}"/>
+                        </Grid>
+                        <Grid Classes="slider" ColumnDefinitions="92,*,48">
+                            <TextBlock Classes="label" Text="Reichweite"/>
+                            <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding RightStickRange}"/>
+                            <TextBlock Grid.Column="2" Classes="value" Text="{Binding RightStickRange, StringFormat={}{0} %}"/>
+                        </Grid>
+                        <Border Classes="divider" Margin="0,8,0,2"/>
+                        <DockPanel Classes="row">
+                            <ToggleSwitch Classes="row" DockPanel.Dock="Right" IsChecked="{Binding InvertRightX.IsChecked}"/>
+                            <TextBlock Classes="label" Text="X-Achse invertieren"/>
+                        </DockPanel>
+                        <DockPanel Classes="row">
+                            <ToggleSwitch Classes="row" DockPanel.Dock="Right" IsChecked="{Binding InvertRightY.IsChecked}"/>
+                            <TextBlock Classes="label" Text="Y-Achse invertieren"/>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Classes="card" Padding="16,10">
+                <StackPanel>
+                    <DockPanel Classes="row">
+                        <ToggleSwitch Classes="row" DockPanel.Dock="Right" IsChecked="{Binding SwapSticks.IsChecked}"/>
+                        <TextBlock Classes="label" Text="Linken und rechten Stick tauschen"/>
+                    </DockPanel>
+                    <Border Classes="divider"/>
+                    <DockPanel Classes="row">
+                        <ToggleSwitch Classes="row" DockPanel.Dock="Right" IsChecked="{Binding SwapLeftStickDpad.IsChecked}"/>
+                        <TextBlock Classes="label" Text="Steuerkreuz und linken Stick tauschen"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

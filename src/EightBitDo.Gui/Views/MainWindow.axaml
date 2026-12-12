@@ -1,0 +1,245 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:EightBitDo.Gui.ViewModels"
+        xmlns:views="using:EightBitDo.Gui.Views"
+        x:Class="EightBitDo.Gui.Views.MainWindow" x:DataType="vm:MainWindowViewModel"
+        Title="8BitDo Linux" Width="1280" Height="800" MinWidth="1000" MinHeight="640"
+        Icon="/Assets/8bitdo-linux.png">
+    <Design.DataContext><vm:MainWindowViewModel/></Design.DataContext>
+
+    <Window.Styles>
+        <!-- profile name: reads like a heading, becomes a field on hover / focus -->
+        <Style Selector="TextBox.title">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="MinHeight" Value="0"/>
+        </Style>
+        <Style Selector="TextBox.title /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="TextBox.title:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="#181b20"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line2Brush}"/>
+        </Style>
+        <Style Selector="TextBox.title:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="#14171b"/>
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+        </Style>
+        <!-- compact layout for small windows (class set in code-behind below 1120 px width): tighter gutters, narrower picker -->
+        <Style Selector="Border#Sidebar"><Setter Property="Width" Value="240"/><Setter Property="Padding" Value="16"/></Style>
+        <Style Selector="DockPanel#Heading"><Setter Property="Margin" Value="24,14,24,10"/></Style>
+        <Style Selector="Panel#PageHost"><Setter Property="Margin" Value="24,0,24,16"/></Style>
+        <Style Selector="Border#Picker"><Setter Property="Width" Value="256"/><Setter Property="Margin" Value="16,0,0,0"/></Style>
+                <Style Selector="Window.compact DockPanel#Heading"><Setter Property="Margin" Value="16,12,16,10"/></Style>
+        <Style Selector="Window.compact Panel#PageHost"><Setter Property="Margin" Value="16,0,16,12"/></Style>
+        <Style Selector="Window.compact Border#Picker"><Setter Property="Width" Value="240"/><Setter Property="Margin" Value="12,0,0,0"/></Style>
+    </Window.Styles>
+
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="*,Auto">
+        <!-- ===================== sidebar ===================== -->
+        <Border Name="Sidebar" Grid.RowSpan="2" Background="{StaticResource SideBrush}" BorderBrush="{StaticResource LineBrush}"
+                BorderThickness="0,0,1,0">
+            <DockPanel>
+                <!-- firmware page toggle, bottom of the sidebar -->
+                <ToggleButton DockPanel.Dock="Bottom" Classes="quiet" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                              Margin="0,12,0,0" Padding="10,8" IsChecked="{Binding ShowFirmware}"
+                              ToolTip.Tip="Firmware-Versionen und Updates für Pro 3 und Ultimate">
+                    <DockPanel>
+                        <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Fill="#f0b429" VerticalAlignment="Center"
+                                 IsVisible="{Binding Firmware.HasUpdate}" ToolTip.Tip="Update verfügbar"/>
+                        <TextBlock Text="Firmware" FontWeight="SemiBold"/>
+                    </DockPanel>
+                </ToggleButton>
+                <!-- device -->
+                <Border DockPanel.Dock="Top" Classes="card" Padding="14" Margin="0,0,0,20">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <Border Width="42" Height="42" CornerRadius="10" Background="#262a30"
+                                    BorderBrush="{StaticResource Line2Brush}" BorderThickness="1">
+                                <Path Classes="ico" Data="{StaticResource IcoMapping}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Stroke="{StaticResource DimBrush}" RenderTransform="scale(1.15)"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="3">
+                                <TextBlock Text="{Binding DeviceTitle}" FontWeight="SemiBold" FontSize="14"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Classes="dot" Classes.on="{Binding HasDevice}"/>
+                                    <TextBlock Classes="dim small" Text="Verbunden" IsVisible="{Binding HasDevice}"/>
+                                    <TextBlock Classes="dim small" Text="Nicht verbunden" IsVisible="{Binding !HasDevice}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Classes="dim small" Text="{Binding DeviceDetails}" TextWrapping="Wrap" LineHeight="17"/>
+                        <Button Command="{Binding ReadDeviceCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                ToolTip.Tip="Profile und Einstellungen neu vom Controller laden">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Path Classes="ico sm" Data="{StaticResource IcoRefresh}"/>
+                                <TextBlock Text="Vom Controller lesen" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- write / revert -->
+                <StackPanel DockPanel.Dock="Bottom" Spacing="6" IsVisible="{Binding Loaded}" Margin="0,12,0,0">
+                    <Button Classes="primary" Command="{Binding SaveProfileCommand}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            ToolTip.Tip="Schreibt das ausgewählte Profil auf den Controller (vorher wird ein Backup angelegt)">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Path Classes="ico sm" Data="{StaticResource IcoUpload}"/>
+                            <TextBlock Text="Auf Controller speichern" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="quiet" Command="{Binding RevertProfileCommand}"
+                            IsEnabled="{Binding SelectedProfile.IsDirty}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Path Classes="ico sm" Data="{StaticResource IcoUndo}"/>
+                            <TextBlock Text="Änderungen verwerfen" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <TextBlock DockPanel.Dock="Top" Classes="section" Text="Profile" Margin="2,0,0,8"/>
+                <!-- factory default: not editable, but shown so it is clear what the pad runs -->
+                <Border DockPanel.Dock="Top" Margin="0,0,0,6" Padding="10,9,4,9" CornerRadius="8"
+                        Background="Transparent" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                        IsVisible="{Binding Loaded}"
+                        ToolTip.Tip="Die Werksbelegung des Controllers. Sie lässt sich nicht bearbeiten. Mit der Profiltaste am Controller schaltest du zwischen ihr und deinen Profilen um.">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <Border Classes="slotbadge" VerticalAlignment="Center">
+                            <TextBlock Text="★" FontSize="12" Classes="dim" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,4,0" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="Werkseinstellung" FontSize="14" FontWeight="SemiBold" Classes="dim"/>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Ellipse Classes="dot" Width="6" Height="6" Classes.on="{Binding FactoryActive}"/>
+                                <TextBlock FontSize="12" Classes="dim"
+                                           Text="{Binding FactoryActive, Converter={x:Static vm:Converters.FactoryText}}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <ListBox Classes="slots" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}"
+                         IsEnabled="{Binding Loaded}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ProfileEditorViewModel">
+                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="10,9,4,9">
+                                <Border Classes="slotbadge" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Slot}" FontWeight="SemiBold" FontSize="13" Classes="dim"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,4,0" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsEmpty}"/>
+                                    <TextBlock Text="{Binding Number}" FontSize="14" Classes="faint"
+                                               TextTrimming="CharacterEllipsis" IsVisible="{Binding IsEmpty}"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Ellipse Classes="dot" Width="6" Height="6" Classes.on="{Binding IsActive}" Classes.warn="{Binding IsDirty}"/>
+                                        <TextBlock Text="{Binding SubText}" FontSize="12" Classes="dim"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="quiet" Padding="4" VerticalAlignment="Center"
+                                        ToolTip.Tip="Profil-Aktionen">
+                                    <Path Classes="ico sm" Data="{StaticResource IcoMore}" StrokeThickness="3"/>
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="RightEdgeAlignedTop">
+                                            <MenuItem Header="Importieren (Auswahl) …" Click="OnImport" Tag="{Binding}"/>
+                                            <MenuItem Header="Exportieren (Auswahl) …" Click="OnExport" Tag="{Binding}"/>
+                                            <Separator/>
+                                            <MenuItem Header="Profil auf dem Controller löschen …" Click="OnDelete" Tag="{Binding}"/>
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- ===================== content ===================== -->
+        <Panel Grid.Column="1" IsVisible="{Binding ShowFirmware}">
+            <views:FirmwarePage DataContext="{Binding Firmware}"/>
+        </Panel>
+        <DockPanel Grid.Column="1" IsVisible="{Binding !ShowFirmware}">
+            <!-- tab bar -->
+            <Border DockPanel.Dock="Top" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="16,10,16,0">
+                <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" IsEnabled="{Binding Loaded}">
+                    <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsMapping}" Content="Belegung" Tag="{StaticResource IcoMapping}"/>
+                    <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsMacros}" Content="Makros" Tag="{StaticResource IcoMacros}"/>
+                    <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsSticks}" Content="Sticks" Tag="{StaticResource IcoSticks}"/>
+                    <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsTriggers}" Content="Trigger" Tag="{StaticResource IcoTriggers}"/>
+                    <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsVibration}" Content="Vibration" Tag="{StaticResource IcoVibration}"/>
+                    <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsExtras}" Content="Weitere" Tag="{StaticResource IcoExtras}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- empty state until the controller has been read -->
+            <StackPanel IsVisible="{Binding !Loaded}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" MaxWidth="380">
+                <Border Width="84" Height="84" CornerRadius="42" Background="{StaticResource PanelBrush}"
+                        BorderBrush="{StaticResource LineBrush}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,8">
+                    <Path Classes="ico" Data="{StaticResource IcoMapping}" Stroke="{StaticResource DimBrush}" StrokeThickness="1.4"
+                          RenderTransform="scale(1.9)" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Classes="h1" Text="{Binding DeviceTitle}" HorizontalAlignment="Center"/>
+                <TextBlock Classes="dim" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"
+                           Text="Sobald der Controller verbunden ist, werden seine drei Profile gelesen. Geändert wird erst, wenn du speicherst."/>
+                <Button Classes="primary" Command="{Binding ReadDeviceCommand}" HorizontalAlignment="Center" Padding="20,0" Margin="0,8,0,0"
+                        IsVisible="{Binding HasDevice}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Classes="ico sm" Data="{StaticResource IcoRefresh}"/>
+                        <TextBlock Text="Vom Controller lesen" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <Panel IsVisible="{Binding Loaded}">
+            <DockPanel DataContext="{Binding SelectedProfile}" x:DataType="vm:ProfileEditorViewModel">
+                <!-- profile heading -->
+                <DockPanel Name="Heading" DockPanel.Dock="Top">
+                    <Border DockPanel.Dock="Left" Classes="pill" Background="{StaticResource Panel2Brush}" Margin="0,0,4,0">
+                        <TextBlock Text="{Binding Number}" FontSize="12" FontWeight="Medium" Foreground="{StaticResource DimBrush}"/>
+                    </Border>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border Classes="pill ok" IsVisible="{Binding IsActive}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Ellipse Classes="dot on" Width="6" Height="6"/>
+                                <TextBlock Text="Aktiv am Controller"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="pill warn" IsVisible="{Binding IsDirty}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Ellipse Classes="dot warn" Width="6" Height="6"/>
+                                <TextBlock Text="Ungespeicherte Änderungen"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <TextBox Classes="title" Text="{Binding Name}" MaxLength="16" Watermark="Profilname"
+                             HorizontalAlignment="Left" MinWidth="200" MaxWidth="320" VerticalAlignment="Center"
+                             ToolTip.Tip="Profilname (max. 16 Zeichen)"/>
+                </DockPanel>
+                <Panel Name="PageHost">
+                    <views:MappingPage IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsMapping}"/>
+                    <views:MacrosPage IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsMacros}"/>
+                    <views:SticksPage IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsSticks}"/>
+                    <views:TriggersPage IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsTriggers}"/>
+                    <views:VibrationPage IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsVibration}"/>
+                    <views:ExtrasPage IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsExtras}"/>
+                </Panel>
+            </DockPanel>
+            </Panel>
+        </DockPanel>
+
+        <!-- status bar -->
+        <Border Grid.Column="1" Grid.Row="1" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0"
+                Background="{StaticResource SideBrush}" Padding="24,7">
+            <DockPanel>
+                <Ellipse Classes="dot" Width="6" Height="6" Margin="0,0,8,0" Classes.on="{Binding Loaded}" Classes.warn="{Binding Busy}"/>
+                <TextBlock Classes="dim small" Text="{Binding Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

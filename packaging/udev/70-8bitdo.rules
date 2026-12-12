@@ -1,0 +1,4 @@
+# 8BitDo controllers/receivers: allow the logged-in user to access the vendor hidraw interface
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="2dc8", MODE="0660", TAG+="uaccess"
+# raw USB device node (needed for USB passthrough into a user-session VM and for firmware tools)
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTRS{idVendor}=="2dc8", MODE="0660", TAG+="uaccess"

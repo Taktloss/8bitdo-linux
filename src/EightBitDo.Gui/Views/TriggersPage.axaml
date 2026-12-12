@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EightBitDo.Gui.ViewModels"
+             xmlns:views="using:EightBitDo.Gui.Views"
+             x:Class="EightBitDo.Gui.Views.TriggersPage" x:DataType="vm:ProfileEditorViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16" MaxWidth="980">
+            <views:LiveBar DataContext="{Binding $parent[Window].DataContext}"/>
+            <Grid ColumnDefinitions="*,16,*">
+                <Border Classes="card">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Classes="faint small" VerticalAlignment="Center" Text="Ausgabe über Druckweg"/>
+                            <TextBlock Classes="h2" Text="L2"/>
+                        </DockPanel>
+                        <views:TriggerCurve Height="150" Margin="0,12,0,10" Start="{Binding LeftTriggerStart}" End="{Binding LeftTriggerEnd}"
+                                            Live="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsLiveTest}" LiveIsOutput="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LiveGameView}"
+                                            LiveValue="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LiveL2}"/>
+                        <Grid ColumnDefinitions="92,*,48" MinHeight="40">
+                            <TextBlock Classes="label" Text="Start"/>
+                            <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding LeftTriggerStart}"/>
+                            <TextBlock Grid.Column="2" Classes="value" Text="{Binding LeftTriggerStart, StringFormat={}{0} %}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="92,*,48" MinHeight="40">
+                            <TextBlock Classes="label" Text="Voll ab"/>
+                            <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding LeftTriggerEnd}"/>
+                            <TextBlock Grid.Column="2" Classes="value" Text="{Binding LeftTriggerEnd, StringFormat={}{0} %}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Classes="card">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Classes="faint small" VerticalAlignment="Center" Text="Ausgabe über Druckweg"/>
+                            <TextBlock Classes="h2" Text="R2"/>
+                        </DockPanel>
+                        <views:TriggerCurve Height="150" Margin="0,12,0,10" Start="{Binding RightTriggerStart}" End="{Binding RightTriggerEnd}"
+                                            Live="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsLiveTest}" LiveIsOutput="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LiveGameView}"
+                                            LiveValue="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LiveR2}"/>
+                        <Grid ColumnDefinitions="92,*,48" MinHeight="40">
+                            <TextBlock Classes="label" Text="Start"/>
+                            <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding RightTriggerStart}"/>
+                            <TextBlock Grid.Column="2" Classes="value" Text="{Binding RightTriggerStart, StringFormat={}{0} %}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="92,*,48" MinHeight="40">
+                            <TextBlock Classes="label" Text="Voll ab"/>
+                            <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding RightTriggerEnd}"/>
+                            <TextBlock Grid.Column="2" Classes="value" Text="{Binding RightTriggerEnd, StringFormat={}{0} %}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <Border Classes="card" Padding="16,10">
+                <DockPanel Classes="row">
+                    <ToggleSwitch Classes="row" DockPanel.Dock="Right" IsChecked="{Binding SwapTriggers.IsChecked}"/>
+                    <TextBlock Classes="label" Text="L2 und R2 tauschen"/>
+                </DockPanel>
+            </Border>
+            <DockPanel Margin="4,0">
+                <Path DockPanel.Dock="Left" Classes="ico sm" Data="{StaticResource IcoInfo}" Stroke="{StaticResource FaintBrush}"
+                      VerticalAlignment="Top" Margin="-3,-4,4,-3"/>
+                <TextBlock Classes="dim small" TextWrapping="Wrap" LineHeight="18"
+                           Text="Start: bis hierhin reagiert der Trigger nicht. Voll ab: ab diesem Druckweg meldet er Vollausschlag. Kleinere Werte bei „Voll ab“ ergeben einen kürzeren Weg (Hair-Trigger)."/>
+            </DockPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

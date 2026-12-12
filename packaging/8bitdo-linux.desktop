@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=8BitDo Linux
+GenericName=Controller-Konfiguration
+Comment=Tastenbelegung, Makros, Sticks und Trigger für 8BitDo-Controller
+Exec=@BIN@/8bitdo-gui
+Icon=8bitdo-linux
+Terminal=false
+Categories=Game;Settings;HardwareSettings;
+Keywords=8BitDo;Gamepad;Controller;Pro 3;
+StartupWMClass=8bitdo-gui

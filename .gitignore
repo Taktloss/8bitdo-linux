@@ -1,0 +1,13 @@
+bin/
+obj/
+*.user
+.vs/
+# reverse-engineering material and device dumps stay local (8BitDo code/assets, personal configs)
+8BitDo_Ultimate_Software_V2_Windows_V1.38/
+re/decompiled/
+re/native/
+re/extracted/
+captures/
+dumps/
+proto/hidlog/*.so
+__pycache__/

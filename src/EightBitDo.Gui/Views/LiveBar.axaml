@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EightBitDo.Gui.ViewModels"
+             x:Class="EightBitDo.Gui.Views.LiveBar" x:DataType="vm:MainWindowViewModel">
+    <Border Classes="card" Padding="12,8">
+        <DockPanel>
+            <ToggleButton DockPanel.Dock="Left" VerticalAlignment="Center" Padding="10,5"
+                          IsChecked="{Binding IsLiveTest, Mode=OneWay}" Command="{Binding ToggleLiveTestCommand}"
+                          ToolTip.Tip="Zeigt die aktuelle Stellung von Sticks und Triggern in den Diagrammen.">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                    <Ellipse Width="9" Height="9" Fill="#3ddc97" VerticalAlignment="Center"/>
+                    <TextBlock Text="Live-Anzeige" VerticalAlignment="Center"/>
+                </StackPanel>
+            </ToggleButton>
+            <Border Classes="segmented" DockPanel.Dock="Left" Margin="8,0,0,0" IsVisible="{Binding IsLiveTest}">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <RadioButton Classes="seg" GroupName="livemode2" Content="Am Controller" IsChecked="{Binding LiveRealKeys}"
+                                 ToolTip.Tip="Rohe Stellung von Stick und Trigger, bevor Totzone und Kurve wirken. So siehst du, wo deine Einstellung greift."/>
+                    <RadioButton Classes="seg" GroupName="livemode2" Content="Was das Spiel sieht" IsChecked="{Binding LiveGameViewOn}"
+                                 ToolTip.Tip="Was Spiele empfangen – mit den gespeicherten Einstellungen des am Controller aktiven Profils."/>
+                </StackPanel>
+            </Border>
+            <TextBlock Classes="dim small" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                       IsVisible="{Binding IsLiveTest}" Text="{Binding LiveHint}"/>
+            <TextBlock Classes="dim small" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                       IsVisible="{Binding !IsLiveTest}" Text="Aus – einschalten, um die aktuelle Stellung im Diagramm zu sehen"/>
+        </DockPanel>
+    </Border>
+</UserControl>

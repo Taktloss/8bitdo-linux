@@ -1,0 +1,200 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EightBitDo.Gui.ViewModels"
+             xmlns:views="using:EightBitDo.Gui.Views"
+             x:Class="EightBitDo.Gui.Views.MappingPage" x:DataType="vm:ProfileEditorViewModel">
+    <Grid ColumnDefinitions="*,Auto">
+        <!-- ===== stage: the controller gets all the room it can ===== -->
+        <Border Background="{StaticResource StageBrush}" CornerRadius="12" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                ClipToBounds="True">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="12,12,14,0">
+                    <Border Classes="segmented" DockPanel.Dock="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <RadioButton Classes="seg" GroupName="side" Content="Vorderseite" IsChecked="{Binding !ShowBack}"/>
+                            <RadioButton Classes="seg" GroupName="side" Content="Rückseite" IsChecked="{Binding ShowBack}"
+                                         ToolTip.Tip="Paddles PR / PL und die kleinen Tasten R4 / L4 oben"/>
+                        </StackPanel>
+                    </Border>
+                    <ToggleButton DockPanel.Dock="Left" Margin="10,0,0,0" VerticalAlignment="Center" Padding="10,5"
+                                  IsChecked="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsLiveTest, Mode=OneWay}"
+                                  Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleLiveTestCommand}"
+                                  ToolTip.Tip="Gedrückte Tasten am Controller leuchten im Bild grün auf (läuft automatisch, hier ausschaltbar). Währenddessen kannst du weiter umbelegen.">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Ellipse Width="9" Height="9" Fill="#3ddc97" VerticalAlignment="Center"/>
+                            <TextBlock Text="Tastentest" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ToggleButton>
+                    <Border Classes="segmented" DockPanel.Dock="Left" Margin="8,0,0,0"
+                            IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsLiveTest}"
+                            DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:MainWindowViewModel">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <RadioButton Classes="seg" GroupName="livemode" Content="Echte Tasten" IsChecked="{Binding LiveRealKeys}"
+                                         ToolTip.Tip="Rohdaten direkt vom Controller, unabhängig von der Belegung. Achtung: Solange das läuft, melden L4/R4 oben nichts – auch nicht an Spiele."/>
+                            <RadioButton Classes="seg" GroupName="livemode" Content="Was das Spiel sieht" IsChecked="{Binding LiveGameViewOn}"
+                                         ToolTip.Tip="Standard. Liest mit, was Spiele empfangen, und rechnet über die Belegung des am Controller aktiven Profils auf die gedrückte Taste zurück. Funktioniert auch mit L4/R4 und stört nichts. Senden zwei Tasten dasselbe, leuchten beide."/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                        <Border Width="12" Height="12" CornerRadius="3" BorderThickness="1.5"
+                                BorderBrush="{StaticResource AccentBrush}" Background="{StaticResource AccentSoftBrush}"/>
+                        <TextBlock Classes="dim small" Text="Neu belegt" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <Panel/>
+                </DockPanel>
+                <Panel DockPanel.Dock="Bottom" Margin="12,0,12,12">
+                    <TextBlock Classes="faint small" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding !$parent[Window].((vm:MainWindowViewModel)DataContext).IsLiveTest}"
+                               Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LiveInfo, FallbackValue='', TargetNullValue=''}"/>
+                    <!-- live indicators: sticks and triggers -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="18"
+                                IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsLiveTest}"
+                                DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:MainWindowViewModel">
+                        <StackPanel Spacing="3"><TextBlock Classes="faint small" Text="L2" HorizontalAlignment="Center"/>
+                            <Border Width="12" Height="48" CornerRadius="4" Background="#262a31" ClipToBounds="True">
+                                <Border VerticalAlignment="Bottom" Background="#3ddc97" Height="{Binding LiveL2, Converter={x:Static vm:LiveConverters.TriggerHeight}}"/>
+                            </Border></StackPanel>
+                        <StackPanel Spacing="3"><TextBlock Classes="faint small" Text="Linker Stick" HorizontalAlignment="Center"/>
+                            <Canvas Width="48" Height="48" HorizontalAlignment="Center">
+                                <Ellipse Width="48" Height="48" Stroke="#4a4f58" StrokeThickness="1.5"/>
+                                <Ellipse Width="10" Height="10" Fill="#3ddc97"
+                                         Canvas.Left="{Binding LiveLX, Converter={x:Static vm:LiveConverters.StickPos}}"
+                                         Canvas.Top="{Binding LiveLY, Converter={x:Static vm:LiveConverters.StickPos}}"/>
+                            </Canvas></StackPanel>
+                        <StackPanel VerticalAlignment="Center" Spacing="2" Width="170">
+                            <TextBlock Text="Tastentest läuft" Foreground="#3ddc97" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Classes="faint small" TextWrapping="Wrap" TextAlignment="Center" IsVisible="{Binding !LiveGameView}"
+                                       Text="Gedrückte Tasten leuchten grün. L4/R4 oben (grau) meldet der Controller hier nicht – „Was das Spiel sieht“ zeigt sie, wenn sie im aktiven Profil belegt sind."/>
+                            <StackPanel IsVisible="{Binding LiveGameView}" Spacing="2">
+                                <TextBlock HorizontalAlignment="Center" FontSize="15" FontWeight="SemiBold" Foreground="#3ddc97"
+                                           Text="{Binding LiveOutputs}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Classes="faint small" TextWrapping="Wrap" TextAlignment="Center"
+                                           Text="kommt im Spiel an (aktives Profil am Controller, gespeicherter Stand)"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Spacing="3"><TextBlock Classes="faint small" Text="Rechter Stick" HorizontalAlignment="Center"/>
+                            <Canvas Width="48" Height="48" HorizontalAlignment="Center">
+                                <Ellipse Width="48" Height="48" Stroke="#4a4f58" StrokeThickness="1.5"/>
+                                <Ellipse Width="10" Height="10" Fill="#3ddc97"
+                                         Canvas.Left="{Binding LiveRX, Converter={x:Static vm:LiveConverters.StickPos}}"
+                                         Canvas.Top="{Binding LiveRY, Converter={x:Static vm:LiveConverters.StickPos}}"/>
+                            </Canvas></StackPanel>
+                        <StackPanel Spacing="3"><TextBlock Classes="faint small" Text="R2" HorizontalAlignment="Center"/>
+                            <Border Width="12" Height="48" CornerRadius="4" Background="#262a31" ClipToBounds="True">
+                                <Border VerticalAlignment="Bottom" Background="#3ddc97" Height="{Binding LiveR2, Converter={x:Static vm:LiveConverters.TriggerHeight}}"/>
+                            </Border></StackPanel>
+                    </StackPanel>
+                </Panel>
+                <views:ControllerView Margin="6,4"/>
+            </DockPanel>
+        </Border>
+
+        <!-- ===== picker ===== -->
+        <Border Name="Picker" Grid.Column="1" Classes="card" Padding="0">
+            <DockPanel>
+                <!-- selected key -->
+                <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="16,14,16,14">
+                    <TextBlock Classes="section" Text="Ausgewählte Taste"/>
+                    <TextBlock Text="{Binding SelectedKey.Label}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                        <TextBlock Classes="dim small" Text="sendet" VerticalAlignment="Center"/>
+                        <Border CornerRadius="5" Padding="7,1,7,2" Background="{StaticResource AccentSoftBrush}"
+                                BorderBrush="{StaticResource AccentBrush}" BorderThickness="1">
+                            <TextBlock Text="{Binding SelectedKey.Badge}" Foreground="{StaticResource AccentHiBrush}"
+                                       FontWeight="SemiBold" FontSize="12"/>
+                        </Border>
+                        <TextBlock Classes="faint small" VerticalAlignment="Center"
+                                   Text="{Binding SelectedKey.Default, StringFormat=Standard: {0}}"/>
+                    </StackPanel>
+                    <TextBlock Classes="small" Foreground="#3ddc97" IsVisible="{Binding HasSelectedKeyMacro}"
+                               Text="{Binding SelectedKeyMacro, StringFormat=startet Makro „{0}“}"/>
+                </StackPanel>
+
+                <!-- key actions: deliberately not chips -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="12,12,12,10">
+                    <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="*,6,*">
+                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,5"
+                                    Command="{Binding SetOutputCommand}" CommandParameter="{Binding SelectedKey.Default}"
+                                    ToolTip.Tip="Diese Taste auf ihre Werksbelegung setzen">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Path Classes="ico sm" Data="{StaticResource IcoReset}"/>
+                                    <TextBlock Text="Standard" FontSize="12" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,5"
+                                    Command="{Binding SetOutputCommand}" CommandParameter="-"
+                                    ToolTip.Tip="Diese Taste sendet nichts mehr">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Path Classes="ico sm" Data="{StaticResource IcoBlock}"/>
+                                    <TextBlock Text="Deaktivieren" FontSize="12" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <Button Classes="quiet danger" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="6,4"
+                                Command="{Binding ResetMappingCommand}" FontSize="12"
+                                Content="Alle Tasten zurücksetzen" ToolTip.Tip="Setzt alle Tasten dieses Profils auf die Werksbelegung"/>
+                    </StackPanel>
+                </Border>
+
+                <Border DockPanel.Dock="Top" Classes="divider"/>
+
+                <!-- output choices -->
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                    <!-- macros: only the back buttons can start one -->
+                    <StackPanel Margin="14,12,10,2" Spacing="6" IsVisible="{Binding SelectedKeyIsBack}">
+                        <TextBlock Classes="section" Text="Makro auslösen"/>
+                        <ItemsControl ItemsSource="{Binding MacroChoices}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MacroChoice">
+                                    <Button Classes="chip" Classes.on="{Binding IsOn}" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Left" Margin="0,0,0,4"
+                                            Command="{Binding $parent[UserControl].((vm:ProfileEditorViewModel)DataContext).AssignMacroCommand}"
+                                            CommandParameter="{Binding Macro}">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Classes="faint small" Text="{Binding Where}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="faint small" TextWrapping="Wrap" Text="{Binding MacroHint}"/>
+                        <Border Classes="divider" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding OutputGroups}" Margin="12,12,8,6">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OutputGroup">
+                                <StackPanel Margin="0,0,0,10">
+                                    <StackPanel Orientation="Horizontal" Spacing="5" Margin="2,0,0,6">
+                                        <TextBlock Classes="section" Text="{Binding Title}" VerticalAlignment="Center"/>
+                                        <Border Background="Transparent" IsVisible="{Binding HasHint}" ToolTip.Tip="{Binding Hint}"
+                                                Cursor="Help" Width="14" Height="14" VerticalAlignment="Center">
+                                            <Path Classes="ico" Data="{StaticResource IcoInfo}" Stroke="{StaticResource FaintBrush}"
+                                                  StrokeThickness="2" RenderTransform="scale(0.58)" Margin="-5"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Chips}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Columns="{Binding Columns}"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:OutputChip">
+                                                <Button Classes="chip" Classes.on="{Binding IsOn}" Content="{Binding Text}"
+                                                        ToolTip.Tip="{Binding Tip}"
+                                                        Command="{Binding $parent[UserControl].((vm:ProfileEditorViewModel)DataContext).SetOutputCommand}"
+                                                        CommandParameter="{Binding Name}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

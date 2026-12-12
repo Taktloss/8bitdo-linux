@@ -1,0 +1,147 @@
+# 8BitDo Linux Tool
+
+Linux-Ersatz für die *8BitDo Ultimate Software V2*, derzeit für den **8BitDo Pro 3** (über Receiver oder Kabel).
+Protokoll-Doku: [re/PROTOCOL.md](re/PROTOCOL.md) · Plan: [plan.md](plan.md)
+
+## Installieren
+
+```bash
+./install.sh              # baut GUI + CLI eigenständig nach ~/.local, Startmenü-Eintrag „8BitDo Linux“, fragt nach der udev-Regel
+./install.sh --uninstall
+```
+
+Voraussetzung: .NET SDK 8. Danach liegen `8bitdo-gui` und `8bitdo-cli` in `~/.local/bin`.
+
+## Oberfläche
+
+- links: Controller, die drei Profile (⋯-Menü: JSON laden/speichern, Profil löschen), Speichern/Verwerfen
+- oben: Belegung · Makros · Sticks · Trigger · Vibration · Weitere
+- **Belegung**: Taste im Controller-Bild anklicken (Vorder- und Rückseite mit L4/R4), rechts die gewünschte Ausgabe wählen. Geänderte Tasten sind blau.
+- ungespeicherte Änderungen werden markiert; der Controller wird beim Ein-/Ausstecken automatisch erkannt
+- jeder Schreibvorgang legt vorher ein Backup an und liest danach zur Kontrolle zurück
+
+### Eigene Controller-Fotos (optional)
+
+Die App bringt nur eine eigene Vektorzeichnung mit. Wer Fotos möchte, legt freigestellte PNGs (transparenter Hintergrund, gerade von vorne bzw. hinten) hier ab:
+`~/.local/share/8bitdo-linux/skins/pro3/front.png` und `back.png`. Fehlt eine Datei, wird die Zeichnung verwendet.
+Fotos gehören nicht ins Repo (Herstellerbilder sind urheberrechtlich geschützt).
+
+### Makros aufnehmen
+
+Auf der Seite „Makros“ bei einem Makro „● Aufnehmen“ klicken, die Folge am Controller spielen, „Stopp“. Aufgenommen werden
+die Tasten am Controller (vor der Umbelegung) inkl. L2/R2 und die Pausen dazwischen; Sticks, ★ und Home nicht.
+Per Kommandozeile: `8bitdo-cli record 10`.
+
+### Tastentest
+
+Auf der Seite „Belegung“ schaltet „● Tastentest“ eine Live-Vorschau ein; umbelegen geht währenddessen weiter.
+
+- **Echte Tasten**: zeigt, welche Taste du am Controller wirklich drückst (Live-Modus des Pads). R4/L4 oben meldet der Controller dabei nicht – sie sind ausgegraut und senden in diesem Modus auch nichts.
+- **Was das Spiel sieht**: liest das normale Gamepad-Gerät (`/dev/input/eventN`) und zeigt, was Spiele empfangen – also das Ergebnis der Belegung des am Controller aktiven, gespeicherten Profils. Funktioniert auch mit R4/L4. Leuchtet an der Stelle der Taste, die diese Ausgabe ab Werk sendet. Per Kommandozeile: `8bitdo-cli gamepad 10`.
+
+### Tastentest in der Hauptansicht
+
+Läuft automatisch: Gedrückte Tasten leuchten im Controllerbild grün. Standard ist „Was das Spiel sieht“ – die
+Oberfläche liest mit, was Spiele empfangen, und rechnet über die Belegung des am Controller aktiven Profils auf die
+Taste zurück (auch L4/R4; senden zwei Tasten dasselbe, leuchten beide; unbelegte Tasten sind grau). „Echte Tasten“
+zeigt Rohdaten, schaltet aber solange L4/R4 ab – auch in Spielen. Die Ansicht folgt dem Profil, das am Controller
+aktiv ist (außer das offene Profil hat ungespeicherte Änderungen).
+
+### Exportieren / Importieren mit Auswahl
+
+Im Profil-Menü („…“) fragt „Exportieren (Auswahl)“, was in die Datei soll: Tastenbelegung, Makros, Sticks, Trigger,
+Vibration, Spezialfunktionen, Profilname. „Importieren (Auswahl)“ zeigt, was die Datei enthält, und ersetzt nur die
+angehakten Teile – der Rest des Profils bleibt. Kommandozeile: `export N DATEI --teile makros,sticks` und
+`apply N DATEI --teile makros --apply`.
+
+### Makro auf eine Taste legen
+
+In der Hauptansicht eine Rücktaste (PR, PL, L4, R4) anklicken: unter „Makro auslösen“ stehen alle Makros des Profils.
+Antippen legt das Makro auf diese Taste; lag dort schon eins, tauschen die beiden ihre Tasten.
+
+### Live-Anzeige bei Sticks und Triggern
+
+Auf den Seiten „Sticks“ und „Trigger“ zeigen die Diagramme die aktuelle Stellung: ein grüner Punkt im Stick-Kreis
+(grau innerhalb der Totzone) bzw. Druckweg und resultierende Ausgabe auf der Trigger-Kurve. „Am Controller“ zeigt
+die Rohwerte, „Was das Spiel sieht“ die Ausgabe mit den gespeicherten Einstellungen des aktiven Profils.
+
+## Bauen und Starten (Entwicklung)
+
+```bash
+dotnet build EightBitDo.sln
+dotnet test                                   # Byte-Vergleiche gegen die Windows-Mitschnitte (falls lokal vorhanden)
+dotnet run --project src/EightBitDo.Cli -- info
+dotnet run --project src/EightBitDo.Gui
+```
+
+Zugriff ohne root: `sudo cp packaging/udev/70-8bitdo.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger`.
+
+## Kommandozeile
+
+| Befehl | Wirkung |
+|---|---|
+| `8bitdo-cli list` | gefundene 8BitDo-Interfaces |
+| `8bitdo-cli info` | Firmware, verbundenes Pad, aktiver Slot |
+| `8bitdo-cli show [DATEI]` | Profile anzeigen |
+| `8bitdo-cli backup [DATEI]` | komplette Config sichern |
+| `8bitdo-cli restore DATEI --apply` | Config zurückschreiben (sichert vorher automatisch) |
+| `8bitdo-cli export N [DATEI.json]` | Profil N (1–3) inkl. Makros als JSON |
+| `8bitdo-cli apply N DATEI.json --apply` | Profil N aus JSON anlegen/überschreiben |
+
+| `8bitdo-cli record [SEKUNDEN]` | Makro am Controller einspielen, gibt die Schritte als Text aus |
+| `8bitdo-cli gamepad [SEKUNDEN]` | zeigt, was Spiele vom Pad empfangen |
+
+Backups landen automatisch in `~/.local/share/8bitdo-linux/backups`.
+
+Hängen Receiver und Pro 3 (per Kabel) gleichzeitig dran, wählt `--geraet receiver`, `--geraet kabel` oder
+`--geraet /dev/hidrawN` das Gerät. **Receiver und Pad haben je einen eigenen Config-Speicher**: Ein Firmware-Update
+des Receivers (z. B. über das Web-Tool) leert dessen Speicher, der im Pad bleibt erhalten. Gleichziehen:
+`8bitdo-cli export 1 p1.json --geraet kabel` (für jedes Profil), dann Kabel abziehen, Pad drahtlos verbinden und
+`8bitdo-cli apply 1 p1.json --apply`. (`restore` schreibt keine Makro-Schritte, und ohne drahtlos verbundenes Pad
+bestätigt der Receiver das Speichern nicht.)
+
+### Firmware
+
+Am einfachsten und offiziell: **„Ultimate Software Online“** von 8BitDo im Chrome/Chromium-Browser (WebHID).
+Die Kommandozeile kann es auch für den Pro 3 (Gerät `pro3`) und seinen Receiver (`adapter`, nur lesen/laden):
+
+| Befehl | Wirkung |
+|---|---|
+| `8bitdo-cli fw list pro3` | verfügbare Versionen beim 8BitDo-Server |
+| `8bitdo-cli fw download pro3 [VER]` | Datei laden und prüfen (Cache in `~/.local/share/8bitdo-linux/firmware`) |
+| `8bitdo-cli fw info DATEI` | Aufbau der .dat-Datei |
+| `8bitdo-cli fw simulate DATEI` | kompletter Ablauf gegen einen simulierten Pro 3, sendet nichts |
+| `8bitdo-cli fw verify DATEI` | nur lesend: Hauptfirmware am Gerät mit der Datei vergleichen |
+| `8bitdo-cli fw flash DATEI --apply` | Firmware auf den Pro 3 schreiben |
+
+Für `fw flash` muss der **Pro 3 per USB-Kabel** und **zusätzlich sein Receiver bzw. die Base** angesteckt sein:
+Mit Firmware 2.02 startet der Pro 3 am Kabel ohne Receiver alle paar Sekunden neu (auch mit dem offiziellen Tool
+beobachtet). Vorher wird die Config gesichert, die 8BitDo-Oberfläche muss geschlossen sein. Notfall: L1 + R1 + Start
+halten und das Kabel einstecken (Status-LED blinkt rot) = Bootloader, dann mit dem Web-Tool neu aufspielen.
+
+### Profil-JSON (Beispiel)
+
+Rücktasten wie am Controller aufgedruckt: `PR`/`PL` = Paddles hinten (in der Windows-Software „R4/L4“),
+`R4`/`L4` = kleine Tasten oben neben R1/L1. Alternativ gehen die internen Namen `P1`–`P4`.
+
+```json
+{
+  "name": "Shooter",
+  "mapping": { "A": "A", "B": "B", "PL": "Select" },
+  "leftTrigger": { "start": 0, "end": 124 },
+  "rumbleLeft": 3, "rumbleRight": 3,
+  "special": ["SwapTriggers"],
+  "macros": [ { "name": "Combo", "trigger": "PR", "steps": ["A 120", "- 500", "B 120"] } ]
+}
+```
+
+Fehlende Felder bekommen Standardwerte. Sticks werden roh angegeben (0..128 = 0..100 %), Trigger ebenfalls roh (0..255). Vibration geht in Stufen 0–5.
+`mapping`: Taste am Controller → gesendete Taste (X-Input-Namen: A = unten, B = rechts). Die Grifftasten heißen `R4`/`L4` (intern `P1`/`P2`).
+
+Die Python-Prototypen in `proto/` bleiben als Referenz- und Testwerkzeuge erhalten.
+
+### Ultimate Bluetooth Controller
+
+- Bootloader: Controller aus, **L1 + R1 + Start** (oder Select) halten und das USB-Kabel einstecken → `2dc8:3208` „8BitDo Boot“.
+- `8bitdo-cli fw list ultimate`, `fw download ultimate 1.11`, dann `fw ultimate DATEI` (Trockenlauf) und `fw ultimate DATEI --apply`.
+- Auch zur Rettung, wenn der Controller nur noch im Bootloader startet (z. B. nach einem abgebrochenen Update).

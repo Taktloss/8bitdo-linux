@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EightBitDo.Gui.ViewModels"
+             xmlns:views="using:EightBitDo.Gui.Views"
+             x:Class="EightBitDo.Gui.Views.ExtrasPage" x:DataType="vm:ProfileEditorViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Border Classes="card" MaxWidth="640" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="16,14,16,6">
+            <StackPanel>
+                <TextBlock Classes="h2" Text="Weitere Funktionen"/>
+                <TextBlock Classes="dim small" TextWrapping="Wrap" LineHeight="18" Margin="0,4,0,8"
+                           Text="Diese Schalter kennt die Firmware. Nicht alle zeigt die Windows-Software für den Pro 3 an, die Wirkung ist teils ungetestet."/>
+                <ItemsControl ItemsSource="{Binding ExtraSpecials}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SpecialOption">
+                            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0">
+                                <DockPanel Classes="row">
+                                    <ToggleSwitch Classes="row" DockPanel.Dock="Right" IsChecked="{Binding IsChecked}"/>
+                                    <TextBlock Classes="label" Text="{Binding Label}" Foreground="{StaticResource FgBrush}"/>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
+</UserControl>

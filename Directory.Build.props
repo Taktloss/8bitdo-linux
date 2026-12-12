@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Authors>8bitdo-linux</Authors>
+    <Product>8BitDo Linux Tool</Product>
+  </PropertyGroup>
+</Project>
