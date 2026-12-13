@@ -143,7 +143,7 @@ public sealed class Pro3Device : IDisposable
         var img = cfg.ToArray();
         if (IsUltimate)
         {
-            WriteUltimate(img, macros);
+            WriteUltimate(img, macroProfile, macros);
             return;
         }
         using (Client.PauseReports())
@@ -179,11 +179,12 @@ public sealed class Pro3Device : IDisposable
     /// <summary>cmd 6 sub 0x15: the Ultimate's commit (the Pro 3 uses 0x123); acked within ~100 ms.</summary>
     public const ushort UltimateCommitSub = 0x15;
 
-    private void WriteUltimate(byte[] img, IReadOnlyList<Pro3Macro>? macros)
+    private void WriteUltimate(byte[] img, int macroProfile, IReadOnlyList<Pro3Macro>? macros)
     {
-        if (macros is { Count: > 0 }) throw new NotSupportedException("Makros werden beim Ultimate noch nicht unterstützt");
         _cableImage ??= Client.ReadConfig(UltimateLayout.CableSize);
         var cable = UltimateLayout.CompressCable(img, _cableImage);
+        // macros are part of the record here; other profiles keep theirs (from the controller's own image)
+        if (macros != null && macroProfile >= 0) UltimateMacros.Write(cable, macroProfile, macros);
         // as the Ultimate Software V1: plain write (per-chunk CRC in the frame), commit, no record CRC
         Client.WriteConfig(0, cable, cable.Length);
         Client.Send(Frame.Plain(Cmd.Commit, UltimateCommitSub));
@@ -198,8 +199,8 @@ public sealed class Pro3Device : IDisposable
     {
         cfg ??= ReadConfig();
         var p = cfg.GetProfile(profile);
-        if (p == null || p.Macros.Count == 0) return p;
-        if (IsUltimate) return p with { Macros = [] };
+        if (p == null || (p.Macros.Count == 0 && !IsUltimate)) return p;
+        if (IsUltimate) return p with { Macros = UltimateMacros.Read(_cableImage ??= Client.ReadConfig(UltimateLayout.CableSize), profile) };
         ushort sub = (ushort)((byte)cfg.Mode << 8 | profile);
         var macros = new List<Pro3Macro>();
         using (Client.PauseReports())
@@ -232,7 +233,7 @@ public sealed class Pro3Device : IDisposable
         var before = ReadConfig();
         var cfg = new Pro3Config(before.ToArray());
         cfg.ClearProfile(profile);
-        WriteConfig(cfg);
+        WriteConfig(cfg, IsUltimate ? profile : -1, IsUltimate ? [] : null);
         return before.ToArray();
     }
 

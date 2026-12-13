@@ -492,3 +492,28 @@ deshalb wirkt die Taste mit dem Aufdruck B in der Werkseinstellung als Xbox-A.
 Einstellungsmodus für `show`/`restore`/`apply`, Ende mit `ultimate zurueck`). Oberfläche: Knopf
 „Ultimate einstellen“, nach dem Speichern „Controller freigeben“; beim Schließen schaltet sie ihn zurück.
 Bleibt er doch im Einstellungsmodus hängen: Kabel ziehen und wieder einstecken.
+
+### Ultimate: Makros (2026-12-13) ✅
+
+Mitschnitt der V1 (Makro A, B, X auf P1) und Feldtests mit eigenen Makros (Zeiten am evdev gemessen).
+Anders als beim Pro 3 stehen die Makros **im Datensatz selbst**: `macro_fun[3]` ab `0x1DC`, je `0x188` Byte,
+endet genau bei `0x674`. Kein EraseMacro/WriteMacro, normaler Schreibvorgang mit Commit.
+
+| Offset in `macro_fun` | Inhalt |
+|---|---|
+| `0x00` | u32 flag `0x20200911` |
+| `0x04` | u8 `total_cnt` (Anzahl Makros), 3 Byte Füllung |
+| `0x08 + 96·i` | Eintrag i (bis 4), Aufbau wie `macro_key_record_t_Pro2` |
+
+| Offset im Eintrag | Inhalt |
+|---|---|
+| `0x00` | u32 Auslöser (P1 `0x02000000`, P2 `0x04000000`) |
+| `0x04` | u16 Zeit[18] in **ms**, wie lange der Schritt gehalten wird; V1 füllt leere mit `51` |
+| `0x28` | u16 Tasten[18] (Bitmaske wie map_key, nur 16 Bit: kein Home/Menu/Screenshot) |
+| `0x4C` | u8 Sticks[18]: links 1 hoch, 2 runter, 4 links, 8 rechts; rechts `0x10/0x20/0x40/0x80` |
+| `0x5E` | u8 Anzahl Schritte, danach 1 Byte Füllung |
+
+Gemessen: Schritt-Zeiten 20, 40, 50, 100, 200, 300 ms und Pausen (Tasten 0) 100 und 500 ms kommen exakt so
+(±2 ms) am evdev an. Die Schritte folgen lückenlos aufeinander. Kein Name, keine Wiederholung.
+`crc_value` (`0x0C`) setzt die V1 neu, der Controller prüft ihn aber nicht (Schreiben ohne Änderung wirkt).
+Im Tool: `UltimateMacros`; Oberfläche mit Auslöser P1/P2, ohne Name/Wiederholung/Aufnahme.

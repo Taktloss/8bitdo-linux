@@ -98,7 +98,7 @@ public partial class ProfileEditorViewModel : ViewModelBase
     public bool IsEmpty => !Exists && !IsDirty;
     public bool HasMacros => Macros.Count > 0;
 
-    /// <summary>Ultimate Bluetooth: 20 key slots (no L4/R4 on top), no macros, default mode 0.</summary>
+    /// <summary>Ultimate Bluetooth: 20 key slots (no L4/R4 on top), macros only on P1/P2 without name or repeat.</summary>
     public bool IsUltimate
     {
         get => _isUltimate;
@@ -106,14 +106,17 @@ public partial class ProfileEditorViewModel : ViewModelBase
         {
             if (!SetProperty(ref _isUltimate, value)) return;
             foreach (var r in Mapping) r.Exists = !value || r.Slot is not (Pro3KeySlot.P3 or Pro3KeySlot.P4);
+            foreach (var m in Macros) m.IsUltimate = value;
             OnPropertyChanged(nameof(ShowMacroChoice));
+            OnPropertyChanged(nameof(MacroUsage));
             AddMacroCommand.NotifyCanExecuteChanged();
         }
     }
     private bool _isUltimate;
 
-    public bool ShowMacroChoice => SelectedKeyIsBack && !IsUltimate;
-    public string MacroUsage => $"{Macros.Count} von {Pro3Layout.MacroSlots} belegt";
+    public bool ShowMacroChoice => SelectedKeyIsBack;
+    private int MacroLimit => IsUltimate ? UltimateMacros.Triggers.Length : Pro3Layout.MacroSlots;
+    public string MacroUsage => $"{Macros.Count} von {MacroLimit} belegt";
     public string Header => Number + (Exists ? $" · {Name}" : " · leer") + (IsActive ? " ●" : "");
 
     partial void OnNameChanged(string value) => Refresh();
@@ -286,7 +289,7 @@ public partial class ProfileEditorViewModel : ViewModelBase
         SelectKey(Mapping[0]);
 
         Macros.Clear();
-        foreach (var m in p.Macros) Macros.Add(MacroEditorViewModel.From(m));
+        foreach (var m in p.Macros) Macros.Add(MacroEditorViewModel.From(m, IsUltimate));
         AddMacroCommand.NotifyCanExecuteChanged();
 
         foreach (var prop in new[] { nameof(LeftStickDeadzone), nameof(LeftStickRange), nameof(RightStickDeadzone),
@@ -307,6 +310,8 @@ public partial class ProfileEditorViewModel : ViewModelBase
             throw new FormatException("„Sticks tauschen“ und „Linker Stick ↔ Steuerkreuz“ gehen nicht gleichzeitig");
         var triggers = Macros.Select(m => m.Trigger).ToList();
         if (triggers.Distinct().Count() != triggers.Count) throw new FormatException("Zwei Makros liegen auf derselben Taste");
+        var macros = Macros.Select(m => m.ToMacro()).ToList();
+        if (IsUltimate && UltimateMacros.Problem(macros) is { } problem) throw new FormatException(problem);
         return new Pro3Profile
         {
             Name = Name.Trim(), Mode = Mode, Keys = keys,
@@ -315,7 +320,7 @@ public partial class ProfileEditorViewModel : ViewModelBase
             RumbleLeft = Pro3Profile.RumbleLevel(RumbleLeft), RumbleRight = Pro3Profile.RumbleLevel(RumbleRight),
             XRumbleLeft = _xrL, XRumbleRight = _xrR,
             Special = special,
-            Macros = Macros.Select(m => m.ToMacro()).ToList(),
+            Macros = macros,
         };
     }
 
@@ -330,12 +335,12 @@ public partial class ProfileEditorViewModel : ViewModelBase
     private void AddMacro()
     {
         var used = Macros.Select(m => m.Trigger).ToHashSet();
-        var free = Enum.GetValues<Pro3MacroTrigger>().FirstOrDefault(t => !used.Contains(t), Pro3MacroTrigger.P1);
-        Macros.Add(new MacroEditorViewModel { Name = $"Makro {Macros.Count + 1}", Trigger = free, StepsText = "A 100\n- 100\nB 100\n" });
+        var free = (IsUltimate ? UltimateMacros.Triggers : Enum.GetValues<Pro3MacroTrigger>()).FirstOrDefault(t => !used.Contains(t), Pro3MacroTrigger.P1);
+        Macros.Add(new MacroEditorViewModel { IsUltimate = IsUltimate, Name = $"Makro {Macros.Count + 1}", Trigger = free, StepsText = "A 100\n- 100\nB 100\n" });
         AddMacroCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanAddMacro() => !IsUltimate && Macros.Count < Pro3Layout.MacroSlots;
+    private bool CanAddMacro() => Macros.Count < MacroLimit;
 
     [RelayCommand]
     private void RemoveMacro(MacroEditorViewModel m)
@@ -444,14 +449,22 @@ public partial class MacroEditorViewModel : ObservableObject
 
     public static IReadOnlyList<Pro3MacroTrigger> Triggers { get; } = Enum.GetValues<Pro3MacroTrigger>();
 
+    /// <summary>Ultimate: only P1/P2, no name stored, no repeat, no recording (no live mode).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TriggerChoices))]
+    private bool _isUltimate;
+
+    public IReadOnlyList<Pro3MacroTrigger> TriggerChoices => IsUltimate ? UltimateMacros.Triggers : Triggers;
+
     public static string TriggerName(Pro3MacroTrigger t) => t switch
     {
         Pro3MacroTrigger.P1 => "PR", Pro3MacroTrigger.P2 => "PL",
         Pro3MacroTrigger.P3 => "L4", Pro3MacroTrigger.P4 => "R4", _ => t.ToString(),
     };
 
-    public static MacroEditorViewModel From(Pro3Macro m) => new()
+    public static MacroEditorViewModel From(Pro3Macro m, bool ultimate = false) => new()
     {
+        IsUltimate = ultimate,
         Name = m.Name, Trigger = m.Trigger, Forever = m.Cycles == Pro3Macro.Forever,
         Cycles = m.Cycles == Pro3Macro.Forever ? 1 : (int)m.Cycles, IntervalMs = (int)m.IntervalMs,
         StepsText = Pro3Text.FormatSteps(m.Steps),
@@ -462,6 +475,7 @@ public partial class MacroEditorViewModel : ObservableObject
         var steps = Pro3Text.ParseSteps(StepsText);
         if (steps.Count == 0) throw new FormatException($"Makro „{Name}“ hat keine Schritte");
         if (Name.Length > 16) throw new FormatException($"Makroname „{Name}“ ist länger als 16 Zeichen");
+        if (IsUltimate) return new Pro3Macro(Name, Trigger, steps);
         return new Pro3Macro(Name, Trigger, steps, Forever ? Pro3Macro.Forever : (uint)Math.Clamp(Cycles, 1, 99),
             (uint)Math.Clamp(IntervalMs, 0, 60000));
     }

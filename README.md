@@ -145,7 +145,7 @@ Die Python-Prototypen in `proto/` bleiben als Referenz- und Testwerkzeuge erhalt
 - Einstellen: Controller per **USB-Kabel** anschließen, in der Oberfläche **„Ultimate einstellen“** (er rüttelt kurz und
   wechselt in den Einstellungsmodus), Profile ändern, speichern, dann **„Controller freigeben“** (passiert auch beim Schließen).
   CLI: `8bitdo-cli ultimate` (lesen + sichern), `ultimate --bleiben` für `show`/`restore`, Ende mit `ultimate zurueck`.
-  Makros und Tastentest gibt es beim Ultimate noch nicht. Hängt er im Einstellungsmodus: Kabel ab und wieder an.
+  Makros gehen auf P1/P2 (bis 18 Schritte, ohne Wiederholung). Tastentest und Makro-Aufnahme gibt es beim Ultimate noch nicht. Hängt er im Einstellungsmodus: Kabel ab und wieder an.
 - Bootloader: Controller aus, **L1 + R1 + Start** (oder Select) halten und das USB-Kabel einstecken → `2dc8:3208` „8BitDo Boot“.
 - `8bitdo-cli fw list ultimate`, `fw download ultimate 1.11`, dann `fw ultimate DATEI` (Trockenlauf) und `fw ultimate DATEI --apply`.
 - Auch zur Rettung, wenn der Controller nur noch im Bootloader startet (z. B. nach einem abgebrochenen Update).

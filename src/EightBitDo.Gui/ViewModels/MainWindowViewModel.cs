@@ -72,7 +72,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     /// <summary>Ultimate Bluetooth on the cable in config mode (2dc8:6007): no gamepad input meanwhile, no live test/macros.</summary>
     public bool IsUltimate => SelectedDevice is { } d && Pro3Device.IsUltimateCable(d);
-    public bool CanMacros => !IsUltimate;
+    public bool CanMacros => true;
     private static string Title(HidrawInfo d) => Pro3Device.IsUltimateCable(d) ? "Ultimate Bluetooth" : "Pro 3";
 
     /// <summary>An Ultimate is on the cable as a normal gamepad: offer to switch it into config mode.</summary>
@@ -189,7 +189,6 @@ public partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsUltimate));
         OnPropertyChanged(nameof(CanMacros));
         foreach (var p in Profiles) p.IsUltimate = IsUltimate;
-        if (IsUltimate && Page == Page.Macros) Page = Page.Mapping;
         if (value == null) return;
         DeviceTitle = Title(value);
         DeviceDetails = value.Name;
