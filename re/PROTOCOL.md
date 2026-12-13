@@ -435,3 +435,20 @@ Damit funktioniert die Makro-Aufnahme (`MacroRecorder`, `8bitdo-cli record`). En
   Ob es einen Weg gibt, die Controller-Konfiguration über den Dock zurückzulesen.
 - Alt: Nächster Schritt war: Konfiguration lesen (nur lesend) und das Struct `custom_config_record_t` der Ultimate-Variante
   mit dem des Pro 3 vergleichen. ❓ Ob Einstellungen im Dock landen und beim Verbinden zum Controller übertragen werden.
+
+### Ultimate BT: Dock-Weg wirkt nur einmal (2026-12-13, Feldtest) ✅/❓
+
+- Klarer Tastentest mit `evdev`: Profil aus → rechts = B, unten = A. Profil an → rechts = A, unten = B.
+  Im Controller steht also das **allererste** Testprofil (A/B getauscht), alle späteren Schreibvorgänge kamen nicht an,
+  auch nicht mit korrigiertem Längenbyte, `cmd 7` 1/0 um das Schreiben (wie `Reportstate` im Leerlauf-Modus)
+  und gesetztem `crc_value` (CRC-16/MODBUS über 0x914 Byte, `_ANSI_CRC_16@8`, wie die Windows-Software).
+- Nach Verbinden und Trennen des Controllers liest sich der Dock **leer**, aber mit `cur_slot 0`:
+  Der Dock verwirft seinen RAM-Datensatz und übernimmt nur den Status des Controllers.
+- Erklärung: Beim ersten Mal war der Controller nach dem Firmware-Flash ohne Konfiguration und hat die des Docks
+  übernommen. Hat er eine eigene, gewinnt sie.
+- Die Windows-Software spricht den eingeschalteten Ultimate direkt an: `PID_UltimateBTRR = 0x3106` über HID.
+  Unter Linux hat `0x3106` nur das XUSB-Interface (255/93/1). MS-OS-Deskriptor (`0xEE`, Vendor-Code `0x90`):
+  Compat-ID nur `XUSB10`, kein Moduswechsel durch die Abfrage. `usbrr_changeXinputMode` setzt nur einen Schalter,
+  der nach einem Firmware-Update ausgewertet wird.
+- ❓ Wie Windows `0x3106` als HID sieht. Nächster Schritt: Mitschnitt in der Windows-VM (vm/README.md).
+- Stand der Oberfläche: Branch `ultimate-gui-experimentell`, nicht in main.
