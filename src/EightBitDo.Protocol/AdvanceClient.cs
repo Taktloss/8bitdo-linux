@@ -129,12 +129,15 @@ public sealed class AdvanceClient : IDisposable
     // ---------------------------------------------------------------- write commands
 
     /// <summary>cmd 0x0001: writes a range of the config record (call inside <see cref="PauseReports"/>, then <see cref="Commit"/>).</summary>
+    /// <summary>Bytes per write chunk; 44 with the length-byte framing (<see cref="LengthPrefixTransport"/>).</summary>
+    public int ChunkSize { get; init; } = Frame.MaxPayload;
+
     public void WriteConfig(int offset, ReadOnlySpan<byte> data, int total)
     {
         int pos = 0;
         while (pos < data.Length)
         {
-            var chunk = data.Slice(pos, Math.Min(Frame.MaxPayload, data.Length - pos));
+            var chunk = data.Slice(pos, Math.Min(ChunkSize, data.Length - pos));
             Response? ack = null;
             for (int attempt = 0; attempt < 30 && ack == null; attempt++)
             {

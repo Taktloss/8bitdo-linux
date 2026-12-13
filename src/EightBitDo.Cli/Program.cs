@@ -59,18 +59,47 @@ try
                            && d.IsConfigInterface && d.Name.Contains("Ultimate", StringComparison.OrdinalIgnoreCase))
                        ?? throw new InvalidOperationException("Ultimate-Dock im Leerlauf nicht gefunden – Controller ausschalten, Dock am PC lassen");
             Console.WriteLine($"Dock: {dock}");
-            using var c = new EightBitDo.Protocol.AdvanceClient(new EightBitDo.Protocol.LengthPrefixTransport(new EightBitDo.Hid.HidrawDevice(dock.DevicePath)));
+            using var c = new EightBitDo.Protocol.AdvanceClient(new EightBitDo.Protocol.LengthPrefixTransport(new EightBitDo.Hid.HidrawDevice(dock.DevicePath)))
+                { ChunkSize = EightBitDo.Protocol.LengthPrefixTransport.MaxPayload };
             var v = c.ReadVersion() ?? throw new IOException("Dock antwortet nicht auf die Versionsabfrage");
             Console.WriteLine($"Dock-Firmware {v.Firmware:0.00}, Controller-PID 0x{v.PadProductId:x4}");
             var cfg = c.ReadConfig(0x914);
             var path = Backups.Save(cfg, "ultimate_dock");
+            if (a.ElementAtOrDefault(1) == "testprofil")
+            {
+                // test: profile 1 = default layout with A and B swapped (R2 0x8000 / Home 0x20000 as on the Pro 3)
+                var img = (byte[])cfg.Clone();
+                void W(int o, uint v) => BitConverter.GetBytes(v).CopyTo(img, o);
+                W(0x000, 0x20200911);
+                var nameBytes = new byte[0x20]; Array.Fill(nameBytes, (byte)0xFF);
+                var nb = System.Text.Encoding.BigEndianUnicode.GetBytes("Linux-Test\0"); nb.CopyTo(nameBytes, 0);
+                nameBytes.CopyTo(img, 0x14);
+                uint[] keys = { 0x1000, 0x2000, 0x10, 0x20, 0x400, 0x800, 0x4000, 0x8000, 0x2, 0x4,
+                                0x8, 0x1, 0x400000, 0x20000, 0x200, 0x100, 0x80, 0x40, 0, 0 };   // A↔B swapped
+                W(0xE0, 0x20200911);
+                for (int k = 0; k < 20; k++) W(0xE4 + 4 * k, keys[k]);
+                int diff = img.Where((b, i) => b != cfg[i]).Count();
+                Console.WriteLine($"Testprofil 1 „Linux-Test“ (A↔B): {diff} Byte ändern sich (Flag, Name, Tastenbelegung)");
+                if (!apply) { Console.WriteLine("Trockenlauf – mit --apply schreiben"); return 0; }
+                var w = c;
+                {
+                    w.WriteConfig(0, img, img.Length);
+                    w.Commit();
+                    var back = w.ReadConfig(0x914);
+                    int bad = back.Where((b, i) => i is not (0x12 or 0x13) && b != img[i]).Count();
+                    Console.WriteLine(bad == 0 ? "✅ geschrieben und zurückgelesen – identisch" : $"⚠ {bad} Byte weichen beim Zurücklesen ab");
+                    if (bad != 0) return 1;
+                }
+                return 0;
+            }
             Console.WriteLine($"Konfiguration {cfg.Length} Byte gelesen → {path}");
             uint U(int o) => BitConverter.ToUInt32(cfg, o);
             Console.WriteLine($"flag {U(0):x8} {U(4):x8} {U(8):x8}  crc {U(12):x8}  mode {BitConverter.ToUInt16(cfg, 16)}  cur_slot {BitConverter.ToUInt16(cfg, 18)}");
             for (int i = 0; i < 3; i++)
             {
                 var raw = cfg.AsSpan(0x14 + i * 0x20, 0x20);
-                Console.WriteLine($"Profil {i + 1}: flag {BitConverter.ToUInt32(raw):x8}  Name „{System.Text.Encoding.BigEndianUnicode.GetString(raw[4..]).TrimEnd('\0')}“");
+                var name = raw.IndexOfAnyExcept((byte)0xFF) < 0 ? "" : System.Text.Encoding.BigEndianUnicode.GetString(raw).Split('\0')[0];
+                Console.WriteLine($"Profil {i + 1}: {(U(4 * i) == 0x20200911 ? "angelegt" : "leer")}  Name „{name}“");
             }
             return 0;
         }

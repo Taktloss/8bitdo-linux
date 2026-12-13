@@ -419,6 +419,12 @@ Damit funktioniert die Makro-Aufnahme (`MacroRecorder`, `8bitdo-cli record`). En
   alles ab den Makros liegt 0x18 früher, Gesamtgröße **0x914** (Pro 3: 0x92C).
 - Stand am Testgerät (nach dem Firmware-Update): Dock-Speicher **leer** (Flags/Namen `0xFF`, `cur_slot` 6 = Werkseinstellung),
   Makro-Aufnahme-Bereich ab 0x674 mit Nullen.
-- Offen: Reihenfolge der 20 Tasten; ob ein Schreiben in den Dock-Speicher beim Verbinden auf den Controller wirkt. ❓
+- **Schreiben ✅ (Feldtest 2026-12-13):** `8bitdo-cli ultimate testprofil --apply` schreibt Profil 1 (Flag `0x20200911`,
+  Name, Map-Flag + 20 Tasten, Reihenfolge A B X Y L1 R1 L2 R2 L3 R3 Select Start Screenshot/Menu Home ↑ ↓ ← → P1 P2)
+  in 44-Byte-Chunks. Alle Chunks bestätigt, Zurücklesen identisch, **aber kein Ack auf Commit** (cmd 6/0x123).
+  Controller eingeschaltet → verbindet über den Dock → Profiltaste → **A und B vertauscht**. Die Einstellungen im Dock
+  wirken also auf den Controller.
+- Offen: Tastencodes R2/Home (Pro-3-Werte 0x8000/0x20000 angenommen; die Windows-Software tauscht sie je nach Gerät),
+  ob ohne Commit-Ack der Stand einen Dock-Neustart übersteht. ❓
 - Alt: Nächster Schritt war: Konfiguration lesen (nur lesend) und das Struct `custom_config_record_t` der Ultimate-Variante
   mit dem des Pro 3 vergleichen. ❓ Ob Einstellungen im Dock landen und beim Verbinden zum Controller übertragen werden.
