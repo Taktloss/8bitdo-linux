@@ -52,6 +52,28 @@ try
             foreach (var d in HidrawEnumerator.Enumerate().Where(d => d.VendorId == HidrawEnumerator.Vendor8BitDo))
                 Console.WriteLine($"{d}{(d.IsConfigInterface ? "   [Konfiguration]" : "")}");
             return 0;
+        case "ultimate":
+        {
+            // read-only: Ultimate BT settings from the idle dock (controller off), framing with length byte
+            var dock = EightBitDo.Hid.HidrawEnumerator.Enumerate().FirstOrDefault(d => d.VendorId == 0x2DC8 && d.ProductId == 0x3109
+                           && d.IsConfigInterface && d.Name.Contains("Ultimate", StringComparison.OrdinalIgnoreCase))
+                       ?? throw new InvalidOperationException("Ultimate-Dock im Leerlauf nicht gefunden – Controller ausschalten, Dock am PC lassen");
+            Console.WriteLine($"Dock: {dock}");
+            using var c = new EightBitDo.Protocol.AdvanceClient(new EightBitDo.Protocol.LengthPrefixTransport(new EightBitDo.Hid.HidrawDevice(dock.DevicePath)));
+            var v = c.ReadVersion() ?? throw new IOException("Dock antwortet nicht auf die Versionsabfrage");
+            Console.WriteLine($"Dock-Firmware {v.Firmware:0.00}, Controller-PID 0x{v.PadProductId:x4}");
+            var cfg = c.ReadConfig(0x914);
+            var path = Backups.Save(cfg, "ultimate_dock");
+            Console.WriteLine($"Konfiguration {cfg.Length} Byte gelesen → {path}");
+            uint U(int o) => BitConverter.ToUInt32(cfg, o);
+            Console.WriteLine($"flag {U(0):x8} {U(4):x8} {U(8):x8}  crc {U(12):x8}  mode {BitConverter.ToUInt16(cfg, 16)}  cur_slot {BitConverter.ToUInt16(cfg, 18)}");
+            for (int i = 0; i < 3; i++)
+            {
+                var raw = cfg.AsSpan(0x14 + i * 0x20, 0x20);
+                Console.WriteLine($"Profil {i + 1}: flag {BitConverter.ToUInt32(raw):x8}  Name „{System.Text.Encoding.BigEndianUnicode.GetString(raw[4..]).TrimEnd('\0')}“");
+            }
+            return 0;
+        }
         case "info":
         {
             using var dev = Pro3Device.OpenFirst();

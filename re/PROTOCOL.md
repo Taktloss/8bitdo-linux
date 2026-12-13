@@ -414,5 +414,11 @@ Damit funktioniert die Makro-Aufnahme (`MacroRecorder`, `8bitdo-cli record`). En
   Firmware `0x68` = 1.04, verbundene Pad-PID **`0x6007`**. Der Dock spricht also das Advance-Protokoll des Pro 3.
 - Das Original-Programm stellt den Ultimate über dieselben DLL-Funktionen ein wie den Pro 3
   (`readUltimateBT`/`writeUltimateBT`, Makros, `WritePro2Name`, `StartConfig`) und kennt einen Leerlauf-Modus (`m_IDLE`).
-- Nächster Schritt: Konfiguration lesen (nur lesend) und das Struct `custom_config_record_t` der Ultimate-Variante
+- **Konfiguration lesen ✅** (`8bitdo-cli ultimate`, nur lesend): `ReadConfig(0x914)` klappt mit dem Längenbyte-Rahmen.
+  Aufbau wie beim Pro 3, aber `map_key` hat **20** statt 22 Tasten (`map_key_t_Pro2`) → Map je Profil 0x54 statt 0x5C,
+  alles ab den Makros liegt 0x18 früher, Gesamtgröße **0x914** (Pro 3: 0x92C).
+- Stand am Testgerät (nach dem Firmware-Update): Dock-Speicher **leer** (Flags/Namen `0xFF`, `cur_slot` 6 = Werkseinstellung),
+  Makro-Aufnahme-Bereich ab 0x674 mit Nullen.
+- Offen: Reihenfolge der 20 Tasten; ob ein Schreiben in den Dock-Speicher beim Verbinden auf den Controller wirkt. ❓
+- Alt: Nächster Schritt war: Konfiguration lesen (nur lesend) und das Struct `custom_config_record_t` der Ultimate-Variante
   mit dem des Pro 3 vergleichen. ❓ Ob Einstellungen im Dock landen und beim Verbinden zum Controller übertragen werden.
