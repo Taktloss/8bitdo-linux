@@ -90,7 +90,8 @@ public partial class ProfileEditorViewModel : ViewModelBase
     }
 
     /// <summary>Slot name for the list; empty slots show "leer".</summary>
-    public string DisplayName => Exists || IsDirty ? Name : "leer";
+    /// <summary>Profiles created by the Ultimate Software V1 have no name (field all 0xFF): show "Profil N" then.</summary>
+    public string DisplayName => !(Exists || IsDirty) ? "leer" : string.IsNullOrWhiteSpace(Name) ? Number : Name;
     public string StatusText => (IsActive ? "aktiv" : "") + (IsDirty ? (IsActive ? " · " : "") + "ungespeichert" : "");
     /// <summary>Second line of the sidebar card.</summary>
     public string SubText => IsDirty ? (IsActive ? "Aktiv, ungespeichert" : "Ungespeichert") : !Exists ? "Leer" : IsActive ? "Aktiv am Controller" : "Gespeichert";
@@ -297,7 +298,8 @@ public partial class ProfileEditorViewModel : ViewModelBase
     /// <summary>Builds the profile; throws FormatException with a readable message on invalid input.</summary>
     public Pro3Profile ToProfile()
     {
-        if (string.IsNullOrWhiteSpace(Name)) throw new FormatException("Der Profilname darf nicht leer sein");
+        // no name (e.g. created by the Ultimate Software V1, which has no name field): save as "Profil N"
+        if (string.IsNullOrWhiteSpace(Name)) Name = Number;
         if (Name.Length > 16) throw new FormatException("Der Profilname darf höchstens 16 Zeichen haben");
         var keys = Mapping.Select(r => r.Exists ? Pro3Text.ParseButtons(r.Output) : 0u).ToArray();
         var special = Specials.Where(s => s.IsChecked).Aggregate(Pro3Special.None, (a, s) => a | s.Flag);
