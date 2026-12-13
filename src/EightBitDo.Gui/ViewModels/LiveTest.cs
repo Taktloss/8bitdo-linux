@@ -9,7 +9,12 @@ namespace EightBitDo.Gui.ViewModels;
 /// <summary>Live button test on the mapping page: lights up the held keys on the controller picture.</summary>
 public partial class MainWindowViewModel
 {
-    [ObservableProperty] private bool _isLiveTest;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowLiveSource))]
+    private bool _isLiveTest;
+
+    /// <summary>Choice "real keys / what the game sees": the Ultimate only has the game view.</summary>
+    public bool ShowLiveSource => IsLiveTest && !IsUltimate;
     [ObservableProperty] private string _liveInfo = "Taste oder Beschriftung anklicken, um sie neu zu belegen";
     // stick positions -1..1 and triggers 0..1 for the small indicators
     [ObservableProperty] private double _liveLX, _liveLY, _liveRX, _liveRY, _liveL2, _liveR2;
@@ -29,7 +34,13 @@ public partial class MainWindowViewModel
     public bool LiveGameViewOn { get => LiveGameView; set { if (value) LiveGameView = true; } }
 
     /// <summary>The live test currently holds the config interface in live mode (real-keys test).</summary>
-    private bool HoldsDevice => IsLiveTest && !LiveGameView;
+    private bool HoldsDevice => IsLiveTest && (!LiveGameView || _liveUltimate);
+
+    /// <summary>Ultimate: the test runs with the controller released as a gamepad (config mode sends no keys).</summary>
+    private bool _liveUltimate;
+
+    /// <summary>Window is closing: leave the Ultimate as a gamepad instead of knocking it back into config mode.</summary>
+    private volatile bool _exiting;
 
     private CancellationTokenSource? _liveCts;
 
@@ -53,8 +64,9 @@ public partial class MainWindowViewModel
     {
         if (IsLiveTest) { StopLiveTest(); return; }
         if (SelectedDevice is not { } info) { LiveInfo = "Kein Controller verbunden"; return; }
-        if (IsUltimate) { LiveInfo = "Beim Ultimate nicht möglich: im Einstellungsmodus sendet er keine Tasten"; return; }
         if (Busy || MacroRecording.Active != null) { LiveInfo = "Gerade beschäftigt – gleich nochmal versuchen"; return; }
+        _liveUltimate = IsUltimate;
+        if (_liveUltimate && !LiveGameView) LiveGameView = true;   // only what the gamepad sends can be read
 
         IsLiveTest = true;
         MacroRecording.LiveTestActive = true;
@@ -63,7 +75,7 @@ public partial class MainWindowViewModel
         var token = _liveCts.Token;
         bool gameView = LiveGameView;
         SetBlind(SelectedProfile, !gameView);
-        LiveInfo = "Tasten am Controller drücken";
+        LiveInfo = _liveUltimate ? "Controller wird als Gamepad freigegeben …" : "Tasten am Controller drücken";
         LiveOutputs = "–";
 
         Task.Run(() =>
@@ -71,7 +83,8 @@ public partial class MainWindowViewModel
             string? error = null;
             try
             {
-                if (gameView) RunGameView(token);
+                if (_liveUltimate) RunUltimate(info, token);
+                else if (gameView) RunGameView(token);
                 else RunRealKeys(info, token);
             }
             catch (Exception e) when (e is IOException or InvalidOperationException or UnauthorizedAccessException)
@@ -124,11 +137,49 @@ public partial class MainWindowViewModel
         }
     }
 
-    private void RunGameView(CancellationToken token)
+    /// <summary>
+    /// Ultimate: release it as a gamepad, show what it sends (game view) and knock it back into config mode
+    /// when the test ends, so saving works again.
+    /// </summary>
+    private void RunUltimate(HidrawInfo info, CancellationToken token)
     {
-        var path = GamepadEvdev.Find()
+        MacroRecording.DeviceGate.Wait();
+        try
+        {
+            using (var dev = Pro3Device.Open(info)) dev.ReturnToGamepad();
+            try
+            {
+                string? node = null;
+                if (!UltimateSwitch.WaitFor(() => (node = UltimateSwitch.FindXInput()) != null, TimeSpan.FromSeconds(8)))
+                    throw new IOException("der Ultimate meldet sich nicht als Gamepad");
+                Dispatcher.UIThread.Post(() => LiveInfo = "Tasten am Controller drücken – solange ist er ein normales Gamepad, Speichern geht erst nach dem Beenden");
+                RunGameView(token, node);
+            }
+            finally
+            {
+                if (!_exiting)
+                {
+                    Dispatcher.UIThread.Post(() => LiveInfo = "Schalte zurück in den Einstellungsmodus (Controller rüttelt kurz) …");
+                    if (Pro3Device.EnterUltimateConfig() == null)
+                        throw new IOException("der Ultimate ist nicht zurück im Einstellungsmodus – „Ultimate einstellen“ klicken");
+                }
+            }
+        }
+        finally { MacroRecording.DeviceGate.Release(); }
+    }
+
+    private void RunGameView(CancellationToken token, string? node = null)
+    {
+        var path = node ?? GamepadEvdev.Find()
                    ?? throw new InvalidOperationException("kein Gamepad-Eingabegerät gefunden – ist das Pad an?");
-        using var pad = GamepadEvdev.Open(path);
+        // a freshly enumerated node gets its uaccess permission from udev a moment later
+        GamepadEvdev? opened = null;
+        for (var end = DateTime.UtcNow.AddSeconds(3); opened == null; Thread.Sleep(100))
+        {
+            try { opened = GamepadEvdev.Open(path); }
+            catch (UnauthorizedAccessException) when (DateTime.UtcNow < end) { }
+        }
+        using var pad = opened;
         string last = "";
         while (!token.IsCancellationRequested)
         {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 using EightBitDo.Devices.Pro3;
@@ -6,6 +7,21 @@ namespace EightBitDo.Gui.ViewModels;
 
 public static class Converters
 {
+    /// <summary>bool → one of two numbers given as "ifFalse|ifTrue" (e.g. positions of the Ultimate variant).</summary>
+    public static readonly IValueConverter Pick = new PickConverter();
+
+    private sealed class PickConverter : IValueConverter
+    {
+        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            var parts = ((string)parameter!).Split('|');
+            return double.Parse(parts[value is true ? 1 : 0], CultureInfo.InvariantCulture);
+        }
+
+        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
     public static readonly IValueConverter BoldIfTrue =
         new FuncValueConverter<bool, FontWeight>(b => b ? FontWeight.Bold : FontWeight.Normal);
 

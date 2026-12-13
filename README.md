@@ -23,7 +23,10 @@ Voraussetzung: .NET SDK 8. Danach liegen `8bitdo-gui` und `8bitdo-cli` in `~/.lo
 ### Eigene Controller-Fotos (optional)
 
 Die App bringt nur eine eigene Vektorzeichnung mit. Wer Fotos möchte, legt freigestellte PNGs (transparenter Hintergrund, gerade von vorne bzw. hinten) hier ab:
-`~/.local/share/8bitdo-linux/skins/pro3/front.png` und `back.png`. Fehlt eine Datei, wird die Zeichnung verwendet.
+`~/.local/share/8bitdo-linux/skins/pro3/front.png` und `back.png`, für den Ultimate Bluetooth
+`~/.local/share/8bitdo-linux/skins/ultimate/front.png` und `back.png`. Fehlt eine Datei, wird die Zeichnung verwendet
+(beim Ultimate eine eigene mit Xbox-Anordnung: Stick oben links, Steuerkreuz innen unten).
+Die Klickflächen sind auf bestimmte Bilder abgestimmt; ein anderes Foto muss gleich ausgerichtet und freigestellt sein.
 Fotos gehören nicht ins Repo (Herstellerbilder sind urheberrechtlich geschützt).
 
 ### Makros aufnehmen
@@ -145,7 +148,7 @@ Die Python-Prototypen in `proto/` bleiben als Referenz- und Testwerkzeuge erhalt
 - Einstellen: Controller per **USB-Kabel** anschließen, in der Oberfläche **„Ultimate einstellen“** (er rüttelt kurz und
   wechselt in den Einstellungsmodus), Profile ändern, speichern, dann **„Controller freigeben“** (passiert auch beim Schließen).
   CLI: `8bitdo-cli ultimate` (lesen + sichern), `ultimate --bleiben` für `show`/`restore`, Ende mit `ultimate zurueck`.
-  Makros gehen auf P1/P2 (bis 18 Schritte, ohne Wiederholung). Makros lassen sich auch aufnehmen: Dafür wird der Ultimate kurz als Gamepad freigegeben und danach wieder in den Einstellungsmodus geschaltet. Den Tastentest gibt es beim Ultimate noch nicht. Hängt er im Einstellungsmodus: Kabel ab und wieder an.
+  Makros gehen auf P1/P2 (bis 18 Schritte, ohne Wiederholung). Makros lassen sich auch aufnehmen: Dafür wird der Ultimate kurz als Gamepad freigegeben und danach wieder in den Einstellungsmodus geschaltet. Der Tastentest zeigt beim Ultimate „Was das Spiel sieht“; er gibt ihn dafür ebenfalls kurz als Gamepad frei und startet nicht automatisch. Hängt er im Einstellungsmodus: Kabel ab und wieder an.
 - Bootloader: Controller aus, **L1 + R1 + Start** (oder Select) halten und das USB-Kabel einstecken → `2dc8:3208` „8BitDo Boot“.
 - `8bitdo-cli fw list ultimate`, `fw download ultimate 1.11`, dann `fw ultimate DATEI` (Trockenlauf) und `fw ultimate DATEI --apply`.
 - Auch zur Rettung, wenn der Controller nur noch im Bootloader startet (z. B. nach einem abgebrochenen Update).
