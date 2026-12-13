@@ -84,10 +84,12 @@ try
                 var w = c;
                 {
                     w.WriteConfig(0, img, img.Length);
-                    w.Commit();
+                    // the idle dock never acks the commit: it keeps the record in RAM and hands it to the
+                    // controller when that connects; the controller stores it (field test 2026-12-13)
+                    try { w.Commit(); } catch (IOException) { }
                     var back = w.ReadConfig(0x914);
                     int bad = back.Where((b, i) => i is not (0x12 or 0x13) && b != img[i]).Count();
-                    Console.WriteLine(bad == 0 ? "✅ geschrieben und zurückgelesen – identisch" : $"⚠ {bad} Byte weichen beim Zurücklesen ab");
+                    Console.WriteLine(bad == 0 ? "✅ im Dock – wird beim nächsten Verbinden auf den Controller übertragen (Controller einschalten, Profiltaste)" : $"⚠ {bad} Byte weichen beim Zurücklesen ab");
                     if (bad != 0) return 1;
                 }
                 return 0;

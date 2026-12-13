@@ -424,7 +424,14 @@ Damit funktioniert die Makro-Aufnahme (`MacroRecorder`, `8bitdo-cli record`). En
   in 44-Byte-Chunks. Alle Chunks bestätigt, Zurücklesen identisch, **aber kein Ack auf Commit** (cmd 6/0x123).
   Controller eingeschaltet → verbindet über den Dock → Profiltaste → **A und B vertauscht**. Die Einstellungen im Dock
   wirken also auf den Controller.
-- Offen: Tastencodes R2/Home (Pro-3-Werte 0x8000/0x20000 angenommen; die Windows-Software tauscht sie je nach Gerät),
-  ob ohne Commit-Ack der Stand einen Dock-Neustart übersteht. ❓
+- **R2/Home ✅:** Pro-3-Werte stimmen (R2 `0x8000`, Home `0x20000`), im Feldtest kamen R2 und Home richtig an.
+- **Wo gespeichert wird ✅:** Der Dock antwortet nie auf den Commit (auch nicht mit `cmd 7 sub 1` davor wie im
+  Leerlauf-Modus der Windows-Software). Nach Ab- und Anstecken liest er sich wieder leer. Trotzdem bleibt das Profil
+  erhalten: Dock leer → Controller einschalten → Profiltaste → A/B weiter vertauscht. Der Dock hält den Datensatz nur
+  im RAM und überträgt ihn beim Verbinden; **gespeichert wird im Controller**.
+- Längenbyte korrigiert: `n` = 0x04 + 16-Byte-Header + Daten (Commit: `0x11`), wie `FUN_1040d290`. Größere Werte
+  wurden für Version/Lesen/Schreiben auch angenommen.
+- Folge: Lesen aus dem Dock zeigt nur, was seit dem Anstecken geschrieben wurde, nicht den Stand im Controller. ❓
+  Ob es einen Weg gibt, die Controller-Konfiguration über den Dock zurückzulesen.
 - Alt: Nächster Schritt war: Konfiguration lesen (nur lesend) und das Struct `custom_config_record_t` der Ultimate-Variante
   mit dem des Pro 3 vergleichen. ❓ Ob Einstellungen im Dock landen und beim Verbinden zum Controller übertragen werden.

@@ -20,7 +20,7 @@ public class LengthPrefixTests
         new LengthPrefixTransport(cap).Write(Frame.Plain(Cmd.Version));
         Assert.Equal(64, cap.Last!.Length);
         Assert.Equal(0x81, cap.Last[0]);
-        Assert.Equal(Frame.HeaderSize, cap.Last[1]);            // 17 header bytes after the ID + 1
+        Assert.Equal(0x11, cap.Last[1]);                         // DLL: commit (16-byte header) → 0x11
         Assert.Equal(new byte[] { 0x04, 0x00, 0x01 }, cap.Last[2..5]);
     }
 
@@ -29,7 +29,7 @@ public class LengthPrefixTests
     {
         var cap = new Capture();
         new LengthPrefixTransport(cap).Write(Frame.Request(Cmd.WriteConfig, 0, new byte[10], 100, 0));
-        Assert.Equal(Frame.HeaderSize + 10, cap.Last![1]);
+        Assert.Equal(0x11 + 10, cap.Last![1]);
         Assert.Equal(0, cap.Last[2 + Frame.HeaderSize - 1 + 10]);   // nothing beyond the payload
     }
 
