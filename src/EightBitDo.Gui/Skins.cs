@@ -25,6 +25,11 @@ public static class Skins
     public static Bitmap? FrontPhoto { get; } = Load("front.png");
     public static Bitmap? BackPhoto { get; } = Load("back.png");
 
+    /// <summary>Own photos of the Ultimate Bluetooth: skins/ultimate next to skins/pro3.</summary>
+    public static string UltimateDir { get; } = Path.Combine(Path.GetDirectoryName(Dir)!, "ultimate");
+    public static Bitmap? UltimateFrontPhoto { get; } = Load(Path.Combine(UltimateDir, "front.png"));
+    public static Bitmap? UltimateBackPhoto { get; } = Load(Path.Combine(UltimateDir, "back.png"));
+
     public static bool HasFrontPhoto => FrontPhoto != null;
     public static bool NoFrontPhoto => FrontPhoto == null;
     public static bool HasBackPhoto => BackPhoto != null;

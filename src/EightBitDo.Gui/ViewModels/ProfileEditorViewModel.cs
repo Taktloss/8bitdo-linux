@@ -109,10 +109,21 @@ public partial class ProfileEditorViewModel : ViewModelBase
             foreach (var m in Macros) m.IsUltimate = value;
             OnPropertyChanged(nameof(ShowMacroChoice));
             OnPropertyChanged(nameof(MacroUsage));
+            foreach (var n in new[] { nameof(ShowFrontDrawing), nameof(ShowBackDrawing), nameof(ShowFrontPhoto),
+                                      nameof(ShowBackPhoto), nameof(ShowUltimateFrontPhoto), nameof(ShowUltimateBackPhoto) })
+                OnPropertyChanged(n);
             AddMacroCommand.NotifyCanExecuteChanged();
         }
     }
     private bool _isUltimate;
+
+    /// <summary>Own skin photos: skins/pro3 for the Pro 3, skins/ultimate for the Ultimate; else the drawing.</summary>
+    public bool ShowFrontDrawing => IsUltimate ? Skins.UltimateFrontPhoto == null : Skins.NoFrontPhoto;
+    public bool ShowBackDrawing => IsUltimate ? Skins.UltimateBackPhoto == null : Skins.NoBackPhoto;
+    public bool ShowFrontPhoto => !IsUltimate && Skins.HasFrontPhoto;
+    public bool ShowBackPhoto => !IsUltimate && Skins.HasBackPhoto;
+    public bool ShowUltimateFrontPhoto => IsUltimate && Skins.UltimateFrontPhoto != null;
+    public bool ShowUltimateBackPhoto => IsUltimate && Skins.UltimateBackPhoto != null;
 
     public bool ShowMacroChoice => SelectedKeyIsBack;
     private int MacroLimit => IsUltimate ? UltimateMacros.Triggers.Length : Pro3Layout.MacroSlots;
