@@ -12,7 +12,7 @@
                     <TextBlock Text="Live-Anzeige" VerticalAlignment="Center"/>
                 </StackPanel>
             </ToggleButton>
-            <Border Classes="segmented" DockPanel.Dock="Left" Margin="8,0,0,0" IsVisible="{Binding IsLiveTest}">
+            <Border Classes="segmented" DockPanel.Dock="Left" Margin="8,0,0,0" IsVisible="{Binding ShowLiveSource}">
                 <StackPanel Orientation="Horizontal" Spacing="2">
                     <RadioButton Classes="seg" GroupName="livemode2" Content="Am Controller" IsChecked="{Binding LiveRealKeys}"
                                  ToolTip.Tip="Rohe Stellung von Stick und Trigger, bevor Totzone und Kurve wirken. So siehst du, wo deine Einstellung greift."/>

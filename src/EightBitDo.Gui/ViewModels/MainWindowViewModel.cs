@@ -109,6 +109,7 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>Called when the window closes: never leave the Ultimate stuck in config mode.</summary>
     public void OnExit()
     {
+        if (IsLiveTest && _liveUltimate) { _exiting = true; StopLiveTest(); return; }   // already a gamepad
         if (!IsUltimate || SelectedDevice is not { } info) return;
         try
         {
@@ -199,6 +200,7 @@ public partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasDevice));
         OnPropertyChanged(nameof(IsUltimate));
         OnPropertyChanged(nameof(CanMacros));
+        OnPropertyChanged(nameof(ShowLiveSource));
         foreach (var p in Profiles) p.IsUltimate = IsUltimate;
         if (value == null || _keepEditors) return;
         DeviceTitle = Title(value);
@@ -368,6 +370,11 @@ public partial class MainWindowViewModel : ViewModelBase
     private async Task RunAsync<T>(string what, Func<T> work, Func<T, string> done)
     {
         // the live button test holds the device in live mode: pause it for the write/read, resume afterwards
+        if (IsLiveTest && _liveUltimate)
+        {
+            Status = "Erst den Tastentest beenden – solange ist der Ultimate ein normales Gamepad";
+            return;
+        }
         bool resumeLive = HoldsDevice;
         if (resumeLive) await StopLiveTestAsync();
         Busy = true;
