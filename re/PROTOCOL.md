@@ -523,3 +523,7 @@ Im Tool: `UltimateMacros`; Oberfläche mit Auslöser P1/P2, ohne Name/Wiederholu
 Aufnahme als Gamepad frei, liest das xpad-evdev-Gerät (`UltimateGamepad`: BTN_SOUTH→A, BTN_EAST→B,
 BTN_NORTH→X, BTN_WEST→Y, Hat→Steuerkreuz, ABS_Z/RZ ≥ 64→L2/R2) und klopft danach wieder in 6007.
 Aufgenommen wird damit, was der Controller nach der Belegung des aktiven Profils sendet.
+
+**Trigger und Vibration (2026-12-13) ✅:** gleiche Felder wie beim Pro 3 und am Kabel wirksam. Gemessen:
+linker Trigger 0–50 % meldet halb gedrückt schon fast Vollausschlag (Werte nur in 2er-Schritten, also
+hochskaliert). Vibration links 1/5 gegen rechts 5/5 deutlich schwächer gespürt.

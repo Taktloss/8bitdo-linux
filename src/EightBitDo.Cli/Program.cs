@@ -110,7 +110,7 @@ try
             var img = dev.ReadConfig().ToArray();
             string path;
             if (a.Count > 1) File.WriteAllBytes(path = a[1], img);
-            else path = Backups.Save(img);
+            else path = Backups.Save(img, dev.IsUltimate ? "ultimate" : "pro3");
             Console.WriteLine($"Gesichert: {path}");
             return 0;
         }
@@ -150,7 +150,7 @@ try
             preview.SetProfile(n, prof);
             Show(preview, n);
             if (!apply) { Console.WriteLine("Trockenlauf – mit --apply wirklich schreiben."); return 0; }
-            Console.WriteLine($"Vorher gesichert: {Backups.Save(cfg.ToArray())}");
+            Console.WriteLine($"Vorher gesichert: {Backups.Save(cfg.ToArray(), dev.IsUltimate ? "ultimate" : "pro3")}");
             dev.WriteProfile(n, prof);
             Console.WriteLine($"✅ Profil {n + 1} geschrieben und zurückgelesen" +
                               (prof.Macros.Count > 0 ? $" (inkl. {prof.Macros.Count} Makro(s))" : ""));

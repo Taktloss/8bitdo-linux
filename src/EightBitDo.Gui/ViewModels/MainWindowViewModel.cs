@@ -336,7 +336,7 @@ public partial class MainWindowViewModel : ViewModelBase
             return dev.DeleteProfile(ed.Index);
         }, before =>
         {
-            var backup = Backups.Save(before);
+            var backup = Backups.Save(before, Pro3Device.IsUltimateCable(info) ? "ultimate" : "pro3");
             ed.Load(null);
             return $"🗑 {ed.Number} gelöscht · Backup: {Path.GetFileName(backup)}";
         });
