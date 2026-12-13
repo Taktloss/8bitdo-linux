@@ -63,4 +63,21 @@ public class UltimateMacroTests
         Assert.NotNull(UltimateMacros.Problem([new Pro3Macro("x", Pro3MacroTrigger.P1, Enumerable.Repeat(MacroStep.Press(Pro3Button.A, 50), 19).ToList())]));
         Assert.NotNull(UltimateMacros.Problem([new Pro3Macro("x", Pro3MacroTrigger.P1, [MacroStep.Press(Pro3Button.A, 50)], Cycles: 3)]));
     }
+
+    [Fact]
+    public void Gamepad_events_become_step_buttons()
+    {
+        var g = new UltimateGamepad();
+        Assert.False(g.Apply(1, 304, 1));          // BTN_SOUTH
+        Assert.True(g.Apply(0, 0, 0));
+        Assert.Equal((ushort)Pro3Button.A, g.Buttons);
+        g.Apply(3, 17, -1);                          // hat up
+        g.Apply(3, 5, 200);                          // right trigger pulled
+        g.Apply(1, 316, 1);                          // Home: cannot be in a macro
+        g.Apply(0, 0, 0);
+        Assert.Equal((ushort)(Pro3Button.A | Pro3Button.Up | Pro3Button.R2), g.Buttons);
+        g.Apply(1, 304, 0); g.Apply(3, 17, 0); g.Apply(3, 5, 10);
+        g.Apply(0, 0, 0);
+        Assert.Equal(0, g.Buttons);
+    }
 }

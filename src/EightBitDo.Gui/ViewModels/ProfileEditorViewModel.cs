@@ -449,7 +449,7 @@ public partial class MacroEditorViewModel : ObservableObject
 
     public static IReadOnlyList<Pro3MacroTrigger> Triggers { get; } = Enum.GetValues<Pro3MacroTrigger>();
 
-    /// <summary>Ultimate: only P1/P2, no name stored, no repeat, no recording (no live mode).</summary>
+    /// <summary>Ultimate: only P1/P2, no name stored, no repeat; recording goes through the gamepad mode.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TriggerChoices))]
     private bool _isUltimate;

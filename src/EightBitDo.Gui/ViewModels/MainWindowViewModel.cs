@@ -37,6 +37,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private bool _loaded;
 
     private readonly DispatcherTimer _hotplug;
+    private bool _keepEditors;
 
     public MainWindowViewModel()
     {
@@ -165,6 +166,16 @@ public partial class MainWindowViewModel : ViewModelBase
         if (found.Select(d => d.DevicePath).SequenceEqual(Devices.Select(d => d.DevicePath))) return;
         Devices.Clear();
         foreach (var d in found) Devices.Add(d);
+        // Ultimate came back from a macro recording on another hidraw node: keep the (unsaved) editor state
+        if (SelectedDevice != null && Loaded && Pro3Device.IsUltimateCable(SelectedDevice)
+            && !found.Any(d => d.DevicePath == SelectedDevice.DevicePath)
+            && found.FirstOrDefault(Pro3Device.IsUltimateCable) is { } again)
+        {
+            _keepEditors = true;
+            SelectedDevice = again;
+            _keepEditors = false;
+            return;
+        }
         if (SelectedDevice != null && !found.Any(d => d.DevicePath == SelectedDevice.DevicePath))
         {
             SelectedDevice = null;
@@ -189,7 +200,7 @@ public partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsUltimate));
         OnPropertyChanged(nameof(CanMacros));
         foreach (var p in Profiles) p.IsUltimate = IsUltimate;
-        if (value == null) return;
+        if (value == null || _keepEditors) return;
         DeviceTitle = Title(value);
         DeviceDetails = value.Name;
         _ = ReadDeviceAsync();

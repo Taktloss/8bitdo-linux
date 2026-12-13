@@ -201,7 +201,7 @@
                                         <!-- record bar -->
                                         <DockPanel Margin="0,4,0,0">
                                             <Button DockPanel.Dock="Left" Classes="rec" Classes.on="{Binding IsRecording}"
-                                                    Command="{Binding ToggleRecordCommand}" IsVisible="{Binding !IsUltimate}"
+                                                    Command="{Binding ToggleRecordCommand}"
                                                     ToolTip.Tip="Tastenfolge direkt am Controller einspielen. Die Zeit zwischen den Tasten wird mit aufgenommen.">
                                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                                     <Panel Width="12" Height="12" VerticalAlignment="Center">

@@ -280,44 +280,48 @@ public partial class MacroEditorViewModel
         _cts = new CancellationTokenSource(MaxRecording);
         var token = _cts.Token;
         var previous = StepsText;
+        bool ultimate = Pro3Device.IsUltimateCable(info);
+        if (ultimate) RecordInfo = "Controller wird als Gamepad freigegeben …";
 
         Task.Run(() =>
         {
             var rec = new MacroRecorder();
             string? error = null;
+            var lastUi = 0L;
+            void Feed(ushort buttons)
+            {
+                var changed = rec.Feed(buttons);
+                var now = Environment.TickCount64;
+                if (!changed && now - lastUi <= 100) return;
+                lastUi = now;
+                var steps = rec.Steps.ToList();
+                var cur = rec.Current;
+                var t = rec.Elapsed;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    WaitingForFirstPress = steps.Count == 0 && cur == 0;
+                    LiveKeys = cur == 0 ? "" : Pro3Text.FormatButtons(cur);
+                    LiveKeyCaps = cur == 0 ? [] : LiveKeys.Split('+').Select(KeyText).ToList();
+                    RecordTime = $"{t.TotalSeconds:0.0} s";
+                    if (changed) Show(steps, live: true);
+                });
+            }
             try
             {
                 MacroRecording.DeviceGate.Wait();
                 try
                 {
-                using var dev = Pro3Device.Open(info);
-                using (dev.StartLive())
-                {
-                    var lastUi = 0L;
-                    while (!token.IsCancellationRequested && !rec.Full)
+                    if (ultimate) RecordUltimate(info, token, rec, Feed);
+                    else
                     {
-                        var st = dev.PollLive();
-                        if (st is not { } s) continue;
-                        var changed = rec.Feed(s.StepButtons);
-                        var now = Environment.TickCount64;
-                        if (changed || now - lastUi > 100)
-                        {
-                            lastUi = now;
-                            var steps = rec.Steps.ToList();
-                            var cur = rec.Current;
-                            var t = rec.Elapsed;
-                            Dispatcher.UIThread.Post(() =>
+                        using var dev = Pro3Device.Open(info);
+                        using (dev.StartLive())
+                            while (!token.IsCancellationRequested && !rec.Full)
                             {
-                                WaitingForFirstPress = steps.Count == 0 && cur == 0;
-                                LiveKeys = cur == 0 ? "" : Pro3Text.FormatButtons(cur);
-                                LiveKeyCaps = cur == 0 ? [] : LiveKeys.Split('+').Select(KeyText).ToList();
-                                RecordTime = $"{t.TotalSeconds:0.0} s";
-                                if (changed) Show(steps, live: true);
-                            });
-                        }
-                        Thread.Sleep(8);
+                                if (dev.PollLive() is { } s) Feed(s.StepButtons);
+                                Thread.Sleep(8);
+                            }
                     }
-                }
                 }
                 finally { MacroRecording.DeviceGate.Release(); }
             }
@@ -333,6 +337,7 @@ public partial class MacroEditorViewModel
                 LiveKeys = "";
                 LiveKeyCaps = [];
                 MacroRecording.End(this);
+                if (ultimate && error == null) RecordInfo = "";
                 if (result.Count > 0)
                 {
                     _selectedIndex = -1;
@@ -348,5 +353,36 @@ public partial class MacroEditorViewModel
                 RebuildTimeline(); // the live view replaced the timeline; show the final (editable) one
             });
         }, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Ultimate: in config mode it sends no input, so it is released as a gamepad, recorded from its evdev
+    /// node and switched back into config mode afterwards (saving needs it there).
+    /// </summary>
+    private void RecordUltimate(HidrawInfo info, CancellationToken token, MacroRecorder rec, Action<ushort> feed)
+    {
+        using (var dev = Pro3Device.Open(info)) dev.ReturnToGamepad();
+        try
+        {
+            string? node = null;
+            if (!UltimateSwitch.WaitFor(() => (node = UltimateSwitch.FindXInput()) != null, TimeSpan.FromSeconds(8)))
+                throw new IOException("der Ultimate meldet sich nicht als Gamepad");
+            using var reader = EvdevReader.Open(node!, TimeSpan.FromSeconds(3));
+            Dispatcher.UIThread.Post(() => RecordInfo = "");
+            var pad = new UltimateGamepad();
+            while (!token.IsCancellationRequested && !rec.Full)
+            {
+                foreach (var e in reader.Read(20))
+                    if (pad.Apply(e.Type, e.Code, e.Value)) feed(pad.Buttons);
+                feed(pad.Buttons);
+            }
+        }
+        finally
+        {
+            Dispatcher.UIThread.Post(() => RecordInfo = "Schalte zurück in den Einstellungsmodus (Controller rüttelt kurz) …");
+            if (Pro3Device.EnterUltimateConfig() == null)
+                throw new IOException("der Ultimate ist nicht zurück im Einstellungsmodus – „Ultimate einstellen“ klicken, " +
+                                      "die Aufnahme bleibt bis dahin hier stehen");
+        }
     }
 }
