@@ -16,9 +16,13 @@ done
 [[ -n $bus ]] || { echo "Kein 8BitDo-Gerät gefunden"; exit 1; }
 
 file="$out/$(date +%Y%m%d_%H%M%S)_${1:-capture}.pcapng"
-echo "Schneide usbmon$bus mit -> $file  (Strg+C zum Beenden)"
+echo "Schneide alle USB-Busse mit (usbmon0) -> $file  (Strg+C zum Beenden)"
 # whole bus: the device address changes when the receiver re-enumerates (3109 <-> 310b)
-dumpcap -q -i "usbmon$bus" -w "$file" || true
+# dumpcap may not write into the home directory (SELinux): capture to /tmp, then move
+tmp="/tmp/$(basename "$file")"
+# all buses (usbmon0): the controller may sit on another bus than the dock (cable vs. dock)
+dumpcap -q -i usbmon0 -w "$tmp" || true
+mv "$tmp" "$file"
 chown "${SUDO_USER:-root}:" "$file" "$out" 2>/dev/null || true
 echo "Gespeichert: $file"
 echo "Auswerten:   python3 proto/parse_capture.py $file"
