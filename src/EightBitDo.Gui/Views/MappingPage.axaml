@@ -17,6 +17,7 @@
                         </StackPanel>
                     </Border>
                     <ToggleButton DockPanel.Dock="Left" Margin="10,0,0,0" VerticalAlignment="Center" Padding="10,5"
+                                  IsVisible="{Binding !$parent[Window].((vm:MainWindowViewModel)DataContext).IsUltimate}"
                                   IsChecked="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsLiveTest, Mode=OneWay}"
                                   Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleLiveTestCommand}"
                                   ToolTip.Tip="Gedrückte Tasten am Controller leuchten im Bild grün auf (läuft automatisch, hier ausschaltbar). Währenddessen kannst du weiter umbelegen.">
@@ -143,7 +144,7 @@
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                     <!-- macros: only the back buttons can start one -->
-                    <StackPanel Margin="14,12,10,2" Spacing="6" IsVisible="{Binding SelectedKeyIsBack}">
+                    <StackPanel Margin="14,12,10,2" Spacing="6" IsVisible="{Binding ShowMacroChoice}">
                         <TextBlock Classes="section" Text="Makro auslösen"/>
                         <ItemsControl ItemsSource="{Binding MacroChoices}">
                             <ItemsControl.ItemTemplate>

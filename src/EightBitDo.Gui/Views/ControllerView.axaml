@@ -642,7 +642,7 @@
     </Canvas>
     <Canvas Name="FrontPhoto" Width="940" Height="550" IsVisible="{x:Static local:Skins.HasFrontPhoto}">
         <Image Canvas.Left="191.0" Canvas.Top="124.0" Width="558.0" Height="368.6" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" Source="{x:Static local:Skins.FrontPhoto}" IsHitTestVisible="False"/>
-        <Button Classes="part" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[20]}" Classes.down="{Binding Mapping[20].IsPressed}" Classes.blind="{Binding Mapping[20].LiveBlind}" ToolTip.Tip="{Binding Mapping[20].Label}" Canvas.Left="367.2" Canvas.Top="119.8">
+        <Button IsVisible="{Binding Mapping[20].Exists}" Classes="part" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[20]}" Classes.down="{Binding Mapping[20].IsPressed}" Classes.blind="{Binding Mapping[20].LiveBlind}" ToolTip.Tip="{Binding Mapping[20].Label}" Canvas.Left="367.2" Canvas.Top="119.8">
             <Panel Width="37.9" Height="16.6">
                 <Border Margin="5" CornerRadius="2.9" Background="#01000000"/>
                 <Border Margin="3" CornerRadius="4.9" BorderBrush="#3fa9e6" BorderThickness="2" IsVisible="{Binding Mapping[20].IsChanged}"/>
@@ -714,7 +714,7 @@
                 <Ellipse Margin="1" StrokeThickness="3" Stroke="{Binding Mapping[8].IsSelected, Converter={x:Static vm:Converters.SelectedRing}}"/>
             </Panel>
         </Button>
-        <Button Classes="part" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[21]}" Classes.down="{Binding Mapping[21].IsPressed}" Classes.blind="{Binding Mapping[21].LiveBlind}" ToolTip.Tip="{Binding Mapping[21].Label}" Canvas.Left="534.0" Canvas.Top="119.8">
+        <Button IsVisible="{Binding Mapping[21].Exists}" Classes="part" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[21]}" Classes.down="{Binding Mapping[21].IsPressed}" Classes.blind="{Binding Mapping[21].LiveBlind}" ToolTip.Tip="{Binding Mapping[21].Label}" Canvas.Left="534.0" Canvas.Top="119.8">
             <Panel Width="37.9" Height="16.6">
                 <Border Margin="5" CornerRadius="2.9" Background="#01000000"/>
                 <Border Margin="3" CornerRadius="4.9" BorderBrush="#3fa9e6" BorderThickness="2" IsVisible="{Binding Mapping[21].IsChanged}"/>
@@ -786,7 +786,7 @@
                 <Border Margin="1" CornerRadius="10.8" BorderThickness="3" BorderBrush="{Binding Mapping[11].IsSelected, Converter={x:Static vm:Converters.SelectedRing}}"/>
             </Panel>
         </Button>
-        <Polyline Points="164.0,41.4 184.0,100.0 386.2,100.0 386.2,125.2" Stroke="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
+        <Polyline IsVisible="{Binding Mapping[20].Exists}" Points="164.0,41.4 184.0,100.0 386.2,100.0 386.2,125.2" Stroke="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="164.0,87.4 184.0,114.0 314.3,114.0 314.3,127.3" Stroke="{Binding Mapping[4].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="164.0,133.4 184.0,165.5 444.1,165.5 444.1,207.6" Stroke="{Binding Mapping[10].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="164.0,179.4 184.0,187.0 300.7,187.0" Stroke="{Binding Mapping[14].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
@@ -795,7 +795,7 @@
         <Polyline Points="164.0,317.4 184.0,272.0 340.0,272.0 340.0,232.5" Stroke="{Binding Mapping[17].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="164.0,363.4 184.0,306.4 305.6,306.4" Stroke="{Binding Mapping[12].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="164.0,409.4 184.0,326.0 363.6,326.0" Stroke="{Binding Mapping[8].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
-        <Polyline Points="776.0,41.4 756.0,100.0 553.0,100.0 553.0,125.2" Stroke="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
+        <Polyline IsVisible="{Binding Mapping[21].Exists}" Points="776.0,41.4 756.0,100.0 553.0,100.0 553.0,125.2" Stroke="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="776.0,87.4 756.0,114.0 624.9,114.0 624.9,127.3" Stroke="{Binding Mapping[5].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="776.0,133.4 756.0,180.3 642.2,180.3" Stroke="{Binding Mapping[2].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="776.0,179.4 756.0,216.0 685.7,216.0" Stroke="{Binding Mapping[0].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
@@ -804,7 +804,7 @@
         <Polyline Points="776.0,317.4 756.0,306.4 637.6,306.4" Stroke="{Binding Mapping[13].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="776.0,363.4 756.0,326.0 575.6,326.0" Stroke="{Binding Mapping[9].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="776.0,409.4 756.0,342.0 495.9,342.0 495.9,221.2" Stroke="{Binding Mapping[11].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
-        <Ellipse Canvas.Left="382.2" Canvas.Top="121.2" Width="8" Height="8" Fill="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
+        <Ellipse IsVisible="{Binding Mapping[20].Exists}" Canvas.Left="382.2" Canvas.Top="121.2" Width="8" Height="8" Fill="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="310.3" Canvas.Top="123.3" Width="8" Height="8" Fill="{Binding Mapping[4].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="440.1" Canvas.Top="203.6" Width="8" Height="8" Fill="{Binding Mapping[10].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="296.7" Canvas.Top="183.0" Width="8" Height="8" Fill="{Binding Mapping[14].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
@@ -813,7 +813,7 @@
         <Ellipse Canvas.Left="336.0" Canvas.Top="228.5" Width="8" Height="8" Fill="{Binding Mapping[17].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="301.6" Canvas.Top="302.4" Width="8" Height="8" Fill="{Binding Mapping[12].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="359.6" Canvas.Top="322.0" Width="8" Height="8" Fill="{Binding Mapping[8].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
-        <Ellipse Canvas.Left="549.0" Canvas.Top="121.2" Width="8" Height="8" Fill="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
+        <Ellipse IsVisible="{Binding Mapping[21].Exists}" Canvas.Left="549.0" Canvas.Top="121.2" Width="8" Height="8" Fill="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="620.9" Canvas.Top="123.3" Width="8" Height="8" Fill="{Binding Mapping[5].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="638.2" Canvas.Top="176.3" Width="8" Height="8" Fill="{Binding Mapping[2].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="681.7" Canvas.Top="212.0" Width="8" Height="8" Fill="{Binding Mapping[0].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
@@ -823,7 +823,7 @@
         <Ellipse Canvas.Left="571.6" Canvas.Top="322.0" Width="8" Height="8" Fill="{Binding Mapping[9].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="491.9" Canvas.Top="217.2" Width="8" Height="8" Fill="{Binding Mapping[11].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Panel Canvas.Left="0" Canvas.Top="19.4" Width="163" Height="44">
-            <Button Classes="part callout" HorizontalAlignment="Right" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[20]}" Classes.down="{Binding Mapping[20].IsPressed}" Classes.blind="{Binding Mapping[20].LiveBlind}" ToolTip.Tip="{Binding Mapping[20].Label}">
+            <Button IsVisible="{Binding Mapping[20].Exists}" Classes="part callout" HorizontalAlignment="Right" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[20]}" Classes.down="{Binding Mapping[20].IsPressed}" Classes.blind="{Binding Mapping[20].LiveBlind}" ToolTip.Tip="{Binding Mapping[20].Label}">
                 <Panel>
                     <Border CornerRadius="11" BorderThickness="2" BorderBrush="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.SelectedRing}}"/>
                     <Border Margin="3" Height="38" CornerRadius="8" BorderThickness="1.5" Padding="5,0,13,0"
@@ -1012,7 +1012,7 @@
             </Button>
         </Panel>
         <Panel Canvas.Left="777" Canvas.Top="19.4" Width="163" Height="44">
-            <Button Classes="part callout" HorizontalAlignment="Left" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[21]}" Classes.down="{Binding Mapping[21].IsPressed}" Classes.blind="{Binding Mapping[21].LiveBlind}" ToolTip.Tip="{Binding Mapping[21].Label}">
+            <Button IsVisible="{Binding Mapping[21].Exists}" Classes="part callout" HorizontalAlignment="Left" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[21]}" Classes.down="{Binding Mapping[21].IsPressed}" Classes.blind="{Binding Mapping[21].LiveBlind}" ToolTip.Tip="{Binding Mapping[21].Label}">
                 <Panel>
                     <Border CornerRadius="11" BorderThickness="2" BorderBrush="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.SelectedRing}}"/>
                     <Border Margin="3" Height="38" CornerRadius="8" BorderThickness="1.5" Padding="5,0,13,0"
@@ -1235,7 +1235,7 @@
                 <Border Margin="3" CornerRadius="12,12,18,18" BorderThickness="3" BorderBrush="{Binding Mapping[7].IsSelected, Converter={x:Static vm:Converters.SelectedRing}}"/>
             </Panel>
         </Button>
-        <Button Classes="part" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[21]}" Classes.down="{Binding Mapping[21].IsPressed}" Classes.blind="{Binding Mapping[21].LiveBlind}" ToolTip.Tip="{Binding Mapping[21].Label}" Canvas.Left="362" Canvas.Top="148">
+        <Button IsVisible="{Binding Mapping[21].Exists}" Classes="part" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[21]}" Classes.down="{Binding Mapping[21].IsPressed}" Classes.blind="{Binding Mapping[21].LiveBlind}" ToolTip.Tip="{Binding Mapping[21].Label}" Canvas.Left="362" Canvas.Top="148">
             <Panel Width="52" Height="24">
                 <Border Margin="4" CornerRadius="8" Background="#23256a" BorderBrush="#5b60c4" BorderThickness="1"/>
                 <Ellipse Margin="5" Width="14" Height="14" HorizontalAlignment="Left" Fill="{StaticResource KeyLight}" Stroke="#8e9099" StrokeThickness="1"/>
@@ -1260,7 +1260,7 @@
                 <Border Margin="3" CornerRadius="12,12,18,18" BorderThickness="3" BorderBrush="{Binding Mapping[6].IsSelected, Converter={x:Static vm:Converters.SelectedRing}}"/>
             </Panel>
         </Button>
-        <Button Classes="part" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[20]}" Classes.down="{Binding Mapping[20].IsPressed}" Classes.blind="{Binding Mapping[20].LiveBlind}" ToolTip.Tip="{Binding Mapping[20].Label}" Canvas.Left="526" Canvas.Top="148">
+        <Button IsVisible="{Binding Mapping[20].Exists}" Classes="part" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[20]}" Classes.down="{Binding Mapping[20].IsPressed}" Classes.blind="{Binding Mapping[20].LiveBlind}" ToolTip.Tip="{Binding Mapping[20].Label}" Canvas.Left="526" Canvas.Top="148">
             <Panel Width="52" Height="24">
                 <Border Margin="4" CornerRadius="8" Background="#23256a" BorderBrush="#5b60c4" BorderThickness="1"/>
                 <Ellipse Margin="5" Width="14" Height="14" HorizontalAlignment="Right" Fill="{StaticResource KeyLight}" Stroke="#8e9099" StrokeThickness="1"/>
@@ -1279,19 +1279,19 @@
         </Button>
         <Polyline Points="164.0,116.0 184.0,131.0 248.0,131.0" Stroke="{Binding Mapping[5].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="164.0,162.0 184.0,158.0 268.0,158.0" Stroke="{Binding Mapping[7].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
-        <Polyline Points="164.0,208.0 184.0,197.0 388.0,197.0 388.0,168.0" Stroke="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
+        <Polyline IsVisible="{Binding Mapping[21].Exists}" Points="164.0,208.0 184.0,197.0 388.0,197.0 388.0,168.0" Stroke="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="164.0,300.0 184.0,300.0 305.5,300.0" Stroke="{Binding Mapping[18].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="776.0,116.0 756.0,131.0 692.0,131.0" Stroke="{Binding Mapping[4].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="776.0,162.0 756.0,158.0 672.0,158.0" Stroke="{Binding Mapping[6].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
-        <Polyline Points="776.0,208.0 756.0,197.0 552.0,197.0 552.0,168.0" Stroke="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
+        <Polyline IsVisible="{Binding Mapping[20].Exists}" Points="776.0,208.0 756.0,197.0 552.0,197.0 552.0,168.0" Stroke="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="776.0,300.0 756.0,300.0 634.5,300.0" Stroke="{Binding Mapping[19].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Ellipse Canvas.Left="244.0" Canvas.Top="127.0" Width="8" Height="8" Fill="{Binding Mapping[5].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="264.0" Canvas.Top="154.0" Width="8" Height="8" Fill="{Binding Mapping[7].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
-        <Ellipse Canvas.Left="384.0" Canvas.Top="164.0" Width="8" Height="8" Fill="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
+        <Ellipse IsVisible="{Binding Mapping[21].Exists}" Canvas.Left="384.0" Canvas.Top="164.0" Width="8" Height="8" Fill="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="301.5" Canvas.Top="296.0" Width="8" Height="8" Fill="{Binding Mapping[18].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="688.0" Canvas.Top="127.0" Width="8" Height="8" Fill="{Binding Mapping[4].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="668.0" Canvas.Top="154.0" Width="8" Height="8" Fill="{Binding Mapping[6].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
-        <Ellipse Canvas.Left="548.0" Canvas.Top="164.0" Width="8" Height="8" Fill="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
+        <Ellipse IsVisible="{Binding Mapping[20].Exists}" Canvas.Left="548.0" Canvas.Top="164.0" Width="8" Height="8" Fill="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="630.5" Canvas.Top="296.0" Width="8" Height="8" Fill="{Binding Mapping[19].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Panel Canvas.Left="0" Canvas.Top="94.0" Width="163" Height="44">
             <Button Classes="part callout" HorizontalAlignment="Right" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[5]}" Classes.down="{Binding Mapping[5].IsPressed}" Classes.blind="{Binding Mapping[5].LiveBlind}" ToolTip.Tip="{Binding Mapping[5].Label}">
@@ -1336,7 +1336,7 @@
             </Button>
         </Panel>
         <Panel Canvas.Left="0" Canvas.Top="186.0" Width="163" Height="44">
-            <Button Classes="part callout" HorizontalAlignment="Right" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[21]}" Classes.down="{Binding Mapping[21].IsPressed}" Classes.blind="{Binding Mapping[21].LiveBlind}" ToolTip.Tip="{Binding Mapping[21].Label}">
+            <Button IsVisible="{Binding Mapping[21].Exists}" Classes="part callout" HorizontalAlignment="Right" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[21]}" Classes.down="{Binding Mapping[21].IsPressed}" Classes.blind="{Binding Mapping[21].LiveBlind}" ToolTip.Tip="{Binding Mapping[21].Label}">
                 <Panel>
                     <Border CornerRadius="11" BorderThickness="2" BorderBrush="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.SelectedRing}}"/>
                     <Border Margin="3" Height="38" CornerRadius="8" BorderThickness="1.5" Padding="5,0,13,0"
@@ -1420,7 +1420,7 @@
             </Button>
         </Panel>
         <Panel Canvas.Left="777" Canvas.Top="186.0" Width="163" Height="44">
-            <Button Classes="part callout" HorizontalAlignment="Left" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[20]}" Classes.down="{Binding Mapping[20].IsPressed}" Classes.blind="{Binding Mapping[20].LiveBlind}" ToolTip.Tip="{Binding Mapping[20].Label}">
+            <Button IsVisible="{Binding Mapping[20].Exists}" Classes="part callout" HorizontalAlignment="Left" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[20]}" Classes.down="{Binding Mapping[20].IsPressed}" Classes.blind="{Binding Mapping[20].LiveBlind}" ToolTip.Tip="{Binding Mapping[20].Label}">
                 <Panel>
                     <Border CornerRadius="11" BorderThickness="2" BorderBrush="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.SelectedRing}}"/>
                     <Border Margin="3" Height="38" CornerRadius="8" BorderThickness="1.5" Padding="5,0,13,0"
@@ -1464,7 +1464,7 @@
     </Canvas>
     <Canvas Name="BackPhoto" Width="940" Height="550" IsVisible="{x:Static local:Skins.HasBackPhoto}">
         <Image Canvas.Left="191.0" Canvas.Top="124.0" Width="558.0" Height="364.3" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" Source="{x:Static local:Skins.BackPhoto}" IsHitTestVisible="False"/>
-        <Button Classes="part" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[21]}" Classes.down="{Binding Mapping[21].IsPressed}" Classes.blind="{Binding Mapping[21].LiveBlind}" ToolTip.Tip="{Binding Mapping[21].Label}" Canvas.Left="366.7" Canvas.Top="120.6">
+        <Button IsVisible="{Binding Mapping[21].Exists}" Classes="part" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[21]}" Classes.down="{Binding Mapping[21].IsPressed}" Classes.blind="{Binding Mapping[21].LiveBlind}" ToolTip.Tip="{Binding Mapping[21].Label}" Canvas.Left="366.7" Canvas.Top="120.6">
             <Panel Width="38.4" Height="16.9">
                 <Border Margin="5" CornerRadius="3.2" Background="#01000000"/>
                 <Border Margin="3" CornerRadius="5.2" BorderBrush="#3fa9e6" BorderThickness="2" IsVisible="{Binding Mapping[21].IsChanged}"/>
@@ -1496,7 +1496,7 @@
                 <Path Data="M 17.2,7.8 C 29.4,5.0 57.8,5.0 67.9,6.6 C 74.0,8.7 74.0,13.9 74.0,20.0 L 73.2,44.4 C 61.9,48.5 35.5,56.6 25.3,72.8 C 22.1,80.1 17.2,85.0 13.1,80.9 C 5.8,68.8 5.0,40.3 9.1,22.1 C 10.7,12.7 13.1,8.7 17.2,7.8 Z" StrokeThickness="3.5" Stroke="{Binding Mapping[18].IsSelected, Converter={x:Static vm:Converters.SelectedRing}}"/>
             </Panel>
         </Button>
-        <Button Classes="part" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[20]}" Classes.down="{Binding Mapping[20].IsPressed}" Classes.blind="{Binding Mapping[20].LiveBlind}" ToolTip.Tip="{Binding Mapping[20].Label}" Canvas.Left="534.9" Canvas.Top="120.6">
+        <Button IsVisible="{Binding Mapping[20].Exists}" Classes="part" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[20]}" Classes.down="{Binding Mapping[20].IsPressed}" Classes.blind="{Binding Mapping[20].LiveBlind}" ToolTip.Tip="{Binding Mapping[20].Label}" Canvas.Left="534.9" Canvas.Top="120.6">
             <Panel Width="38.4" Height="16.9">
                 <Border Margin="5" CornerRadius="3.2" Background="#01000000"/>
                 <Border Margin="3" CornerRadius="5.2" BorderBrush="#3fa9e6" BorderThickness="2" IsVisible="{Binding Mapping[20].IsChanged}"/>
@@ -1529,24 +1529,24 @@
             </Panel>
         </Button>
         <TextBlock Canvas.Left="20" Canvas.Top="530" Width="900" TextAlignment="Center" Text="Ansicht von hinten: Paddle PR liegt hier links, PL rechts" Foreground="#8b8f97" FontSize="14"/>
-        <Polyline Points="164.0,92.9 184.0,100.0 385.9,100.0 385.9,125.6" Stroke="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
+        <Polyline IsVisible="{Binding Mapping[21].Exists}" Points="164.0,92.9 184.0,100.0 385.9,100.0 385.9,125.6" Stroke="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="164.0,138.9 184.0,152.0 251.9,152.0" Stroke="{Binding Mapping[5].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="164.0,184.9 184.0,164.6 274.3,164.6" Stroke="{Binding Mapping[7].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="164.0,302.7 184.0,302.7 303.1,302.7" Stroke="{Binding Mapping[18].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
-        <Polyline Points="776.0,92.9 756.0,100.0 554.1,100.0 554.1,125.6" Stroke="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
+        <Polyline IsVisible="{Binding Mapping[20].Exists}" Points="776.0,92.9 756.0,100.0 554.1,100.0 554.1,125.6" Stroke="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="776.0,138.9 756.0,152.0 688.1,152.0" Stroke="{Binding Mapping[4].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="776.0,184.9 756.0,164.6 665.7,164.6" Stroke="{Binding Mapping[6].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
         <Polyline Points="776.0,302.7 756.0,302.7 636.9,302.7" Stroke="{Binding Mapping[19].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" StrokeThickness="1.4" StrokeJoin="Round"/>
-        <Ellipse Canvas.Left="381.9" Canvas.Top="121.6" Width="8" Height="8" Fill="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
+        <Ellipse IsVisible="{Binding Mapping[21].Exists}" Canvas.Left="381.9" Canvas.Top="121.6" Width="8" Height="8" Fill="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="247.9" Canvas.Top="148.0" Width="8" Height="8" Fill="{Binding Mapping[5].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="270.3" Canvas.Top="160.6" Width="8" Height="8" Fill="{Binding Mapping[7].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="299.1" Canvas.Top="298.7" Width="8" Height="8" Fill="{Binding Mapping[18].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
-        <Ellipse Canvas.Left="550.1" Canvas.Top="121.6" Width="8" Height="8" Fill="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
+        <Ellipse IsVisible="{Binding Mapping[20].Exists}" Canvas.Left="550.1" Canvas.Top="121.6" Width="8" Height="8" Fill="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="684.1" Canvas.Top="148.0" Width="8" Height="8" Fill="{Binding Mapping[4].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="661.7" Canvas.Top="160.6" Width="8" Height="8" Fill="{Binding Mapping[6].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Ellipse Canvas.Left="632.9" Canvas.Top="298.7" Width="8" Height="8" Fill="{Binding Mapping[19].IsSelected, Converter={x:Static vm:Converters.LeaderBrush}}" Stroke="#f4f4f6" StrokeThickness="1.5" IsHitTestVisible="False"/>
         <Panel Canvas.Left="0" Canvas.Top="70.9" Width="163" Height="44">
-            <Button Classes="part callout" HorizontalAlignment="Right" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[21]}" Classes.down="{Binding Mapping[21].IsPressed}" Classes.blind="{Binding Mapping[21].LiveBlind}" ToolTip.Tip="{Binding Mapping[21].Label}">
+            <Button IsVisible="{Binding Mapping[21].Exists}" Classes="part callout" HorizontalAlignment="Right" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[21]}" Classes.down="{Binding Mapping[21].IsPressed}" Classes.blind="{Binding Mapping[21].LiveBlind}" ToolTip.Tip="{Binding Mapping[21].Label}">
                 <Panel>
                     <Border CornerRadius="11" BorderThickness="2" BorderBrush="{Binding Mapping[21].IsSelected, Converter={x:Static vm:Converters.SelectedRing}}"/>
                     <Border Margin="3" Height="38" CornerRadius="8" BorderThickness="1.5" Padding="5,0,13,0"
@@ -1630,7 +1630,7 @@
             </Button>
         </Panel>
         <Panel Canvas.Left="777" Canvas.Top="70.9" Width="163" Height="44">
-            <Button Classes="part callout" HorizontalAlignment="Left" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[20]}" Classes.down="{Binding Mapping[20].IsPressed}" Classes.blind="{Binding Mapping[20].LiveBlind}" ToolTip.Tip="{Binding Mapping[20].Label}">
+            <Button IsVisible="{Binding Mapping[20].Exists}" Classes="part callout" HorizontalAlignment="Left" Command="{Binding SelectKeyCommand}" CommandParameter="{Binding Mapping[20]}" Classes.down="{Binding Mapping[20].IsPressed}" Classes.blind="{Binding Mapping[20].LiveBlind}" ToolTip.Tip="{Binding Mapping[20].Label}">
                 <Panel>
                     <Border CornerRadius="11" BorderThickness="2" BorderBrush="{Binding Mapping[20].IsSelected, Converter={x:Static vm:Converters.SelectedRing}}"/>
                     <Border Margin="3" Height="38" CornerRadius="8" BorderThickness="1.5" Padding="5,0,13,0"

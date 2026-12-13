@@ -9,10 +9,18 @@ public sealed class Pro3Device : IDisposable
     public HidrawInfo Info { get; }
     public AdvanceClient Client { get; }
 
-    private Pro3Device(HidrawInfo info, AdvanceClient client)
+    /// <summary>Ultimate Bluetooth on the cable in config mode (2dc8:6007): 20 key slots, no macros here.</summary>
+    public bool IsUltimate { get; }
+
+    private readonly HidrawDevice? _raw;
+    private byte[]? _cableImage;   // last record read from the Ultimate; its macro area is written back unchanged
+
+    private Pro3Device(HidrawInfo info, AdvanceClient client, HidrawDevice? ultimateRaw = null)
     {
         Info = info;
         Client = client;
+        _raw = ultimateRaw;
+        IsUltimate = ultimateRaw != null;
     }
 
     /// <summary>
@@ -20,11 +28,73 @@ public sealed class Pro3Device : IDisposable
     /// the Ultimate too), so the product name decides – never talk Pro 3 protocol to another controller.
     /// </summary>
     public static IEnumerable<HidrawInfo> Find() =>
-        HidrawEnumerator.Find8BitDoConfigInterfaces().Where(IsPro3);
+        HidrawEnumerator.Find8BitDoConfigInterfaces().Where(i => IsPro3(i) || IsUltimateCable(i));
 
     public static bool IsPro3(HidrawInfo info) => info.Name.Contains("Pro 3", StringComparison.OrdinalIgnoreCase);
 
-    public static Pro3Device Open(HidrawInfo info) => new(info, AdvanceClient.Open(info.DevicePath));
+    /// <summary>Ultimate Bluetooth on the cable after <see cref="UltimateSwitch.SendKnock"/> (config mode 6007).
+    /// While in this mode the controller sends no gamepad input – <see cref="ReturnToGamepad"/> ends it.</summary>
+    public static bool IsUltimateCable(HidrawInfo info) =>
+        info.ProductId == UltimateSwitch.ConfigPid && info.Name.Contains("Ultimate", StringComparison.OrdinalIgnoreCase);
+
+    public static Pro3Device Open(HidrawInfo info)
+    {
+        if (!IsUltimateCable(info)) return new(info, AdvanceClient.Open(info.DevicePath));
+        var raw = new HidrawDevice(info.DevicePath);
+        var dev = new Pro3Device(info, new AdvanceClient(new LengthPrefixTransport(raw)) { ChunkSize = Frame.MaxPayload }, raw);
+        // like the Ultimate Software V1: channel-0 hello (00 21 01), then input reports off (Reportstate 0)
+        dev.SendRaw(0x00, 0x21, 0x01);
+        Thread.Sleep(20);
+        dev.Client.Drain();
+        dev.Client.Transfer(Frame.Plain(Cmd.ReportState, Cmd.ReportsPause), Cmd.ReportState);
+        return dev;
+    }
+
+    /// <summary>
+    /// Ultimate on the cable: returns its config interface, switching it into config mode first if it is a
+    /// normal gamepad right now. Null when no Ultimate is on the cable (dock/2.4 GHz do not work here).
+    /// </summary>
+    public static HidrawInfo? EnterUltimateConfig(TimeSpan? timeout = null)
+    {
+        static HidrawInfo? Cable() => HidrawEnumerator.Find8BitDoConfigInterfaces().FirstOrDefault(IsUltimateCable);
+        if (Cable() is { } ready) return ready;
+        // right after a switch back the gamepad node takes a moment to appear
+        string? ev = null;
+        UltimateSwitch.WaitFor(() => (ev = UltimateSwitch.FindXInput()) != null, TimeSpan.FromSeconds(3));
+        if (ev == null) return null;
+        UltimateSwitch.SendKnock(ev);
+        HidrawInfo? found = null;
+        UltimateSwitch.WaitFor(() => (found = Cable()) != null, timeout ?? TimeSpan.FromSeconds(8));
+        if (found != null) Thread.Sleep(300);   // let udev finish the permissions
+        return found;
+    }
+
+    /// <summary>Channel-0 frame <c>81 05 | bytes</c> of the Ultimate (not an Advance frame).</summary>
+    private void SendRaw(params byte[] bytes)
+    {
+        var f = new byte[Frame.ReportSize];
+        f[0] = Frame.OutReportId;
+        f[1] = 0x05;
+        bytes.CopyTo(f, 2);
+        _raw!.Write(f);
+    }
+
+    /// <summary>Ultimate only: leaves config mode (Reportstate 1, then <c>00 51 02</c> three times as V1 does).
+    /// The controller re-enumerates as the normal gamepad 2dc8:3106; this object is unusable afterwards.</summary>
+    public void ReturnToGamepad()
+    {
+        if (!IsUltimate) return;
+        try
+        {
+            Client.Send(Frame.Plain(Cmd.ReportState, Cmd.ReportsResume));
+            for (int i = 0; i < 3; i++)
+            {
+                SendRaw(0x00, 0x51, 0x02);
+                Thread.Sleep(10);
+            }
+        }
+        catch (IOException) { /* already gone */ }
+    }
 
     /// <summary>Optional choice for <see cref="OpenFirst"/>: "receiver", "kabel" or a /dev/hidrawN path.</summary>
     public static string? Preferred { get; set; }
@@ -48,9 +118,15 @@ public sealed class Pro3Device : IDisposable
 
     public void Dispose() => Client.Dispose();
 
-    public AdvanceClient.VersionInfo? ReadVersion() => Client.ReadVersion();
+    /// <summary>The Ultimate on the cable does not answer cmd 0x100 (V1 never asks), so null there.</summary>
+    public AdvanceClient.VersionInfo? ReadVersion() => IsUltimate ? null : Client.ReadVersion();
 
-    public Pro3Config ReadConfig() => new(Client.ReadConfig(Pro3Layout.Size));
+    public Pro3Config ReadConfig()
+    {
+        if (!IsUltimate) return new(Client.ReadConfig(Pro3Layout.Size));
+        _cableImage = Client.ReadConfig(UltimateLayout.CableSize);
+        return new(UltimateLayout.ExpandCable(_cableImage));
+    }
 
     public int ReadCurrentSlot()
     {
@@ -65,6 +141,11 @@ public sealed class Pro3Device : IDisposable
     public void WriteConfig(Pro3Config cfg, int macroProfile = -1, IReadOnlyList<Pro3Macro>? macros = null)
     {
         var img = cfg.ToArray();
+        if (IsUltimate)
+        {
+            WriteUltimate(img, macros);
+            return;
+        }
         using (Client.PauseReports())
         {
             Client.WriteConfig(0, img, img.Length);
@@ -95,12 +176,30 @@ public sealed class Pro3Device : IDisposable
         }
     }
 
+    /// <summary>cmd 6 sub 0x15: the Ultimate's commit (the Pro 3 uses 0x123); acked within ~100 ms.</summary>
+    public const ushort UltimateCommitSub = 0x15;
+
+    private void WriteUltimate(byte[] img, IReadOnlyList<Pro3Macro>? macros)
+    {
+        if (macros is { Count: > 0 }) throw new NotSupportedException("Makros werden beim Ultimate noch nicht unterstützt");
+        _cableImage ??= Client.ReadConfig(UltimateLayout.CableSize);
+        var cable = UltimateLayout.CompressCable(img, _cableImage);
+        // as the Ultimate Software V1: plain write (per-chunk CRC in the frame), commit, no record CRC
+        Client.WriteConfig(0, cable, cable.Length);
+        Client.Send(Frame.Plain(Cmd.Commit, UltimateCommitSub));
+        if (Client.Receive(Cmd.Commit, 3500) == null) throw new IOException("kein Ack auf Commit");
+        var back = Client.ReadConfig(UltimateLayout.CableSize);
+        if (!SameIgnoringSlot(back, cable)) throw new IOException("Zurückgelesene Config weicht vom geschriebenen Image ab");
+        _cableImage = back;
+    }
+
     /// <summary>Reads one profile including the macro step data (null = profile not created).</summary>
     public Pro3Profile? ReadProfile(int profile, Pro3Config? cfg = null)
     {
         cfg ??= ReadConfig();
         var p = cfg.GetProfile(profile);
         if (p == null || p.Macros.Count == 0) return p;
+        if (IsUltimate) return p with { Macros = [] };
         ushort sub = (ushort)((byte)cfg.Mode << 8 | profile);
         var macros = new List<Pro3Macro>();
         using (Client.PauseReports())

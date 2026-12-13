@@ -34,7 +34,13 @@ public class LengthPrefixTests
     }
 
     [Fact]
-    public void Rejects_frames_that_would_lose_bytes() =>
-        Assert.Throws<ArgumentException>(() =>
-            new LengthPrefixTransport(new Capture()).Write(Frame.Request(Cmd.WriteConfig, 0, new byte[45], 100, 0)));
+    public void Full_45_byte_chunk_fills_the_report()
+    {
+        // Ultimate Software V1 on the cable: n = 0x3e, last payload byte at index 63
+        var cap = new Capture();
+        var data = Enumerable.Repeat((byte)0xAB, 45).ToArray();
+        new LengthPrefixTransport(cap).Write(Frame.Request(Cmd.WriteConfig, 0, data, 0x674, 0));
+        Assert.Equal(0x3e, cap.Last![1]);
+        Assert.Equal(0xAB, cap.Last[63]);
+    }
 }

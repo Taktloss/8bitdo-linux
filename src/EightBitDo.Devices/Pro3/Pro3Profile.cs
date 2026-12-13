@@ -85,3 +85,28 @@ public static class Pro3Defaults
 
     public static AxisRange Trigger(GamepadMode mode) => mode == GamepadMode.Mode0 ? new(77, 255) : new(0, 255);
 }
+
+/// <summary>
+/// Defaults of the Ultimate Bluetooth (profile 1 as the Ultimate Software V1 creates it, read back over the cable
+/// 2026-12-13): like the Pro 3 in X-Input mode, but X/Y keep their codes, the star key is Screenshot, the second
+/// back paddle Menu, and the triggers start at 30 %.
+/// </summary>
+public static class UltimateDefaults
+{
+    public const GamepadMode Mode = GamepadMode.XInput;
+
+    public static uint[] Keys()
+    {
+        var k = Pro3Defaults.Keys(GamepadMode.XInput);
+        k[(int)Pro3KeySlot.X] = (uint)Pro3Button.X;
+        k[(int)Pro3KeySlot.Y] = (uint)Pro3Button.Y;
+        k[(int)Pro3KeySlot.Menu] = (uint)Pro3Button.Screenshot;
+        k[(int)Pro3KeySlot.P1] = 0;
+        k[(int)Pro3KeySlot.P2] = (uint)Pro3Button.Menu;
+        k[(int)Pro3KeySlot.P3] = 0;
+        k[(int)Pro3KeySlot.P4] = 0;
+        return k;
+    }
+
+    public static AxisRange Trigger => new(77, 255);
+}

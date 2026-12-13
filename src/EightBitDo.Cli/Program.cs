@@ -11,6 +11,7 @@ const string Usage = """
       show [DATEI]              Profile anzeigen (Gerät oder Dump)
       backup [DATEI]            Komplette Config sichern
       restore DATEI [--apply]   Config aus Dump zurückschreiben (ohne --apply nur Trockenlauf)
+      ultimate [--bleiben]      Ultimate BT am Kabel: Einstellungsmodus, lesen + sichern (ultimate zurueck beendet)
       export N [DATEI.json] [--teile LISTE]
                             Profil N (1–3) als JSON ausgeben; LISTE z. B. makros,sticks
                             (name, belegung, sticks, trigger, vibration, spezial, makros; Standard: alles)
@@ -54,54 +55,34 @@ try
             return 0;
         case "ultimate":
         {
-            // read-only: Ultimate BT settings from the idle dock (controller off), framing with length byte
-            var dock = EightBitDo.Hid.HidrawEnumerator.Enumerate().FirstOrDefault(d => d.VendorId == 0x2DC8 && d.ProductId == 0x3109
-                           && d.IsConfigInterface && d.Name.Contains("Ultimate", StringComparison.OrdinalIgnoreCase))
-                       ?? throw new InvalidOperationException("Ultimate-Dock im Leerlauf nicht gefunden – Controller ausschalten, Dock am PC lassen");
-            Console.WriteLine($"Dock: {dock}");
-            using var c = new EightBitDo.Protocol.AdvanceClient(new EightBitDo.Protocol.LengthPrefixTransport(new EightBitDo.Hid.HidrawDevice(dock.DevicePath)))
-                { ChunkSize = EightBitDo.Protocol.LengthPrefixTransport.MaxPayload };
-            var v = c.ReadVersion() ?? throw new IOException("Dock antwortet nicht auf die Versionsabfrage");
-            Console.WriteLine($"Dock-Firmware {v.Firmware:0.00}, Controller-PID 0x{v.PadProductId:x4}");
-            var cfg = c.ReadConfig(0x914);
-            var path = Backups.Save(cfg, "ultimate_dock");
-            if (a.ElementAtOrDefault(1) == "testprofil")
+            // Ultimate Bluetooth on the cable: switch to config mode (2dc8:6007), read + back up, switch back
+            if (a.ElementAtOrDefault(1) == "zurueck")
             {
-                // test: profile 1 = default layout with A and B swapped (R2 0x8000 / Home 0x20000 as on the Pro 3)
-                var img = (byte[])cfg.Clone();
-                void W(int o, uint v) => BitConverter.GetBytes(v).CopyTo(img, o);
-                W(0x000, 0x20200911);
-                var nameBytes = new byte[0x20]; Array.Fill(nameBytes, (byte)0xFF);
-                var nb = System.Text.Encoding.BigEndianUnicode.GetBytes("Linux-Test\0"); nb.CopyTo(nameBytes, 0);
-                nameBytes.CopyTo(img, 0x14);
-                uint[] keys = { 0x1000, 0x2000, 0x10, 0x20, 0x400, 0x800, 0x4000, 0x8000, 0x2, 0x4,
-                                0x8, 0x1, 0x400000, 0x20000, 0x200, 0x100, 0x80, 0x40, 0, 0 };   // A↔B swapped
-                W(0xE0, 0x20200911);
-                for (int k = 0; k < 20; k++) W(0xE4 + 4 * k, keys[k]);
-                int diff = img.Where((b, i) => b != cfg[i]).Count();
-                Console.WriteLine($"Testprofil 1 „Linux-Test“ (A↔B): {diff} Byte ändern sich (Flag, Name, Tastenbelegung)");
-                if (!apply) { Console.WriteLine("Trockenlauf – mit --apply schreiben"); return 0; }
-                var w = c;
-                {
-                    w.WriteConfig(0, img, img.Length);
-                    // the idle dock never acks the commit: it keeps the record in RAM and hands it to the
-                    // controller when that connects; the controller stores it (field test 2026-12-13)
-                    try { w.Commit(); } catch (IOException) { }
-                    var back = w.ReadConfig(0x914);
-                    int bad = back.Where((b, i) => i is not (0x12 or 0x13) && b != img[i]).Count();
-                    Console.WriteLine(bad == 0 ? "✅ im Dock – wird beim nächsten Verbinden auf den Controller übertragen (Controller einschalten, Profiltaste)" : $"⚠ {bad} Byte weichen beim Zurücklesen ab");
-                    if (bad != 0) return 1;
-                }
+                var open = HidrawEnumerator.Find8BitDoConfigInterfaces().FirstOrDefault(Pro3Device.IsUltimateCable);
+                if (open == null) { Console.WriteLine("Ultimate ist nicht im Einstellungsmodus."); return 0; }
+                using (var d = Pro3Device.Open(open)) d.ReturnToGamepad();
+                Console.WriteLine("Zurück im Gamepad-Modus.");
                 return 0;
             }
-            Console.WriteLine($"Konfiguration {cfg.Length} Byte gelesen → {path}");
-            uint U(int o) => BitConverter.ToUInt32(cfg, o);
-            Console.WriteLine($"flag {U(0):x8} {U(4):x8} {U(8):x8}  crc {U(12):x8}  mode {BitConverter.ToUInt16(cfg, 16)}  cur_slot {BitConverter.ToUInt16(cfg, 18)}");
-            for (int i = 0; i < 3; i++)
+            Console.WriteLine("Schalte den Ultimate (am Kabel) in den Einstellungsmodus …");
+            var info = Pro3Device.EnterUltimateConfig()
+                       ?? throw new InvalidOperationException("Kein Ultimate am Kabel gefunden – Controller per USB-Kabel anschließen (Dock/2,4 GHz gehen nicht)");
+            using var dev = Pro3Device.Open(info);
+            Console.WriteLine($"Gerät: {dev.Info}");
+            try
             {
-                var raw = cfg.AsSpan(0x14 + i * 0x20, 0x20);
-                var name = raw.IndexOfAnyExcept((byte)0xFF) < 0 ? "" : System.Text.Encoding.BigEndianUnicode.GetString(raw).Split('\0')[0];
-                Console.WriteLine($"Profil {i + 1}: {(U(4 * i) == 0x20200911 ? "angelegt" : "leer")}  Name „{name}“");
+                var cfg = dev.ReadConfig();
+                Console.WriteLine($"Gesichert: {Backups.Save(cfg.ToArray(), "ultimate")}");
+                Show(cfg);
+            }
+            finally
+            {
+                if (!a.Contains("--bleiben"))
+                {
+                    dev.ReturnToGamepad();
+                    Console.WriteLine("Zurück im Gamepad-Modus.");
+                }
+                else Console.WriteLine("Bleibt im Einstellungsmodus (show/profile/restore gehen jetzt) – Ende mit: ultimate zurueck");
             }
             return 0;
         }
@@ -138,7 +119,7 @@ try
             if (a.Count < 2) { Console.Error.WriteLine(Usage); return 1; }
             var cfg = new Pro3Config(File.ReadAllBytes(a[1]));
             using var dev = Pro3Device.OpenFirst();
-            var backup = Backups.Save(dev.ReadConfig().ToArray());
+            var backup = Backups.Save(dev.ReadConfig().ToArray(), dev.IsUltimate ? "ultimate" : "pro3");
             Console.WriteLine($"Vorher gesichert: {backup}");
             if (!apply) { Console.WriteLine("Trockenlauf – mit --apply wirklich schreiben."); return 0; }
             dev.WriteConfig(cfg);

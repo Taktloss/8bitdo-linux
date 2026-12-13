@@ -6,11 +6,11 @@ namespace EightBitDo.Protocol;
 /// <summary>
 /// Framing "with length byte" (Ultimate BT dock 2dc8:3109 and others, re/PROTOCOL.md):
 /// <c>81 | n | 04 | header | payload</c>, n = 0x04 marker + 16-byte header + payload. Answers come unchanged, so only writes are adapted.
-/// One byte less room: payloads of more than 44 bytes are rejected instead of being cut.
+/// 45 payload bytes still fit (2 + 0x11 + 45 = 64), as the Ultimate Software V1 sends them; the dock's DLL used 44.
 /// </summary>
 public sealed class LengthPrefixTransport(IReportTransport inner) : IReportTransport
 {
-    public const int MaxPayload = Frame.MaxPayload - 1;
+    public const int MaxPayload = Frame.MaxPayload;
 
     public void Write(ReadOnlySpan<byte> frame)
     {

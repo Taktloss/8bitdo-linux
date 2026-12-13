@@ -78,7 +78,7 @@ public partial class ProfileEditorViewModel : ViewModelBase
             if (e.PropertyName is not (nameof(IsDirty) or nameof(SelectedKey) or nameof(ShowBack) or nameof(Header)
                 or nameof(IsActive) or nameof(Exists) or nameof(DisplayName) or nameof(StatusText)
                 or nameof(HasMacros) or nameof(MacroUsage) or nameof(SubText) or nameof(IsEmpty)
-                or nameof(SelectedKeyIsBack) or nameof(SelectedKeyMacro) or nameof(HasSelectedKeyMacro) or nameof(MacroHint)))
+                or nameof(SelectedKeyIsBack) or nameof(ShowMacroChoice) or nameof(SelectedKeyMacro) or nameof(HasSelectedKeyMacro) or nameof(MacroHint)))
                 Touch();
         };
         Load(null);
@@ -90,12 +90,29 @@ public partial class ProfileEditorViewModel : ViewModelBase
     }
 
     /// <summary>Slot name for the list; empty slots show "leer".</summary>
-    public string DisplayName => Exists || IsDirty ? Name : "leer";
+    /// <summary>Profiles created by the Ultimate Software V1 have no name (field all 0xFF): show "Profil N" then.</summary>
+    public string DisplayName => !(Exists || IsDirty) ? "leer" : string.IsNullOrWhiteSpace(Name) ? Number : Name;
     public string StatusText => (IsActive ? "aktiv" : "") + (IsDirty ? (IsActive ? " · " : "") + "ungespeichert" : "");
     /// <summary>Second line of the sidebar card.</summary>
     public string SubText => IsDirty ? (IsActive ? "Aktiv, ungespeichert" : "Ungespeichert") : !Exists ? "Leer" : IsActive ? "Aktiv am Controller" : "Gespeichert";
     public bool IsEmpty => !Exists && !IsDirty;
     public bool HasMacros => Macros.Count > 0;
+
+    /// <summary>Ultimate Bluetooth: 20 key slots (no L4/R4 on top), no macros, default mode 0.</summary>
+    public bool IsUltimate
+    {
+        get => _isUltimate;
+        set
+        {
+            if (!SetProperty(ref _isUltimate, value)) return;
+            foreach (var r in Mapping) r.Exists = !value || r.Slot is not (Pro3KeySlot.P3 or Pro3KeySlot.P4);
+            OnPropertyChanged(nameof(ShowMacroChoice));
+            AddMacroCommand.NotifyCanExecuteChanged();
+        }
+    }
+    private bool _isUltimate;
+
+    public bool ShowMacroChoice => SelectedKeyIsBack && !IsUltimate;
     public string MacroUsage => $"{Macros.Count} von {Pro3Layout.MacroSlots} belegt";
     public string Header => Number + (Exists ? $" · {Name}" : " · leer") + (IsActive ? " ●" : "");
 
@@ -237,12 +254,15 @@ public partial class ProfileEditorViewModel : ViewModelBase
     private void LoadCore(Pro3Profile? p, bool exists)
     {
         Exists = exists;
-        p ??= new Pro3Profile { Name = $"Profil {Index + 1}" };
+        p ??= IsUltimate
+            ? new Pro3Profile { Name = $"Profil {Index + 1}", Mode = UltimateDefaults.Mode, Keys = UltimateDefaults.Keys(),
+                                LeftTrigger = UltimateDefaults.Trigger, RightTrigger = UltimateDefaults.Trigger }
+            : new Pro3Profile { Name = $"Profil {Index + 1}", Mode = GamepadMode.XInput, Keys = Pro3Defaults.Keys(GamepadMode.XInput) };
         Name = p.Name;
         Mode = p.Mode;
         (_lsStart, _lsEnd) = (p.LeftStick.Start, p.LeftStick.End);
         (_rsStart, _rsEnd) = (p.RightStick.Start, p.RightStick.End);
-        var dt = Pro3Defaults.Trigger(p.Mode);
+        var dt = IsUltimate ? UltimateDefaults.Trigger : Pro3Defaults.Trigger(p.Mode);
         (_ltStart, _ltEnd) = ((p.LeftTrigger ?? dt).Start, (p.LeftTrigger ?? dt).End);
         (_rtStart, _rtEnd) = ((p.RightTrigger ?? dt).Start, (p.RightTrigger ?? dt).End);
         (_xrL, _xrR) = (p.XRumbleLeft, p.XRumbleRight);
@@ -250,11 +270,11 @@ public partial class ProfileEditorViewModel : ViewModelBase
         RumbleRight = Pro3Profile.RumbleToLevel(p.RumbleRight);
         foreach (var s in Specials) s.IsChecked = p.Special.HasFlag(s.Flag);
 
-        var def = Pro3Defaults.Keys(p.Mode);
+        var def = IsUltimate ? UltimateDefaults.Keys() : Pro3Defaults.Keys(p.Mode);
         if (Mapping.Count == 0)
             for (int i = 0; i < Pro3Layout.KeySlots; i++)
             {
-                var row = new KeyMapRow((Pro3KeySlot)i, "", "");
+                var row = new KeyMapRow((Pro3KeySlot)i, "", "") { Exists = !IsUltimate || (Pro3KeySlot)i is not (Pro3KeySlot.P3 or Pro3KeySlot.P4) };
                 row.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(KeyMapRow.Output)) Touch(); };
                 Mapping.Add(row);
             }
@@ -278,9 +298,10 @@ public partial class ProfileEditorViewModel : ViewModelBase
     /// <summary>Builds the profile; throws FormatException with a readable message on invalid input.</summary>
     public Pro3Profile ToProfile()
     {
-        if (string.IsNullOrWhiteSpace(Name)) throw new FormatException("Der Profilname darf nicht leer sein");
+        // no name (e.g. created by the Ultimate Software V1, which has no name field): save as "Profil N"
+        if (string.IsNullOrWhiteSpace(Name)) Name = Number;
         if (Name.Length > 16) throw new FormatException("Der Profilname darf höchstens 16 Zeichen haben");
-        var keys = Mapping.Select(r => Pro3Text.ParseButtons(r.Output)).ToArray();
+        var keys = Mapping.Select(r => r.Exists ? Pro3Text.ParseButtons(r.Output) : 0u).ToArray();
         var special = Specials.Where(s => s.IsChecked).Aggregate(Pro3Special.None, (a, s) => a | s.Flag);
         if (special.HasFlag(Pro3Special.SwapSticks) && special.HasFlag(Pro3Special.SwapLeftStickDpad))
             throw new FormatException("„Sticks tauschen“ und „Linker Stick ↔ Steuerkreuz“ gehen nicht gleichzeitig");
@@ -314,7 +335,7 @@ public partial class ProfileEditorViewModel : ViewModelBase
         AddMacroCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanAddMacro() => Macros.Count < Pro3Layout.MacroSlots;
+    private bool CanAddMacro() => !IsUltimate && Macros.Count < Pro3Layout.MacroSlots;
 
     [RelayCommand]
     private void RemoveMacro(MacroEditorViewModel m)
@@ -361,6 +382,9 @@ public partial class KeyMapRow(Pro3KeySlot slot, string output, string @default)
 
     /// <summary>Live test running, but this key is never reported in live mode (top R4/L4): shown dimmed.</summary>
     [ObservableProperty] private bool _liveBlind;
+
+    /// <summary>False for keys the connected controller does not have (L4/R4 on the Ultimate).</summary>
+    [ObservableProperty] private bool _exists = true;
 
     /// <summary>The controller does not report these keys in live mode, even when they are mapped.</summary>
     public bool NotInLiveReport => Slot is Pro3KeySlot.P3 or Pro3KeySlot.P4;
