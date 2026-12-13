@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 namespace EightBitDo.Devices.Pro3;
 
 /// <summary>
-/// Config record of the Ultimate Bluetooth (via its idle dock, re/PROTOCOL.md): same as the Pro 3 except
+/// Config record of the Ultimate Bluetooth (dock 0x914 bytes, controller on the cable 0x674 bytes, re/PROTOCOL.md): same as the Pro 3 except
 /// 20 instead of 22 key slots per profile (no L4/R4 on the top edge). Everything after the key maps sits
 /// 0x18 bytes earlier. Converting to the Pro 3 layout lets the Pro 3 code (profiles, tests, GUI) do the work.
 /// </summary>
@@ -42,5 +42,29 @@ public static class UltimateLayout
             pro.Slice(Pro3Layout.Map + p * Pro3Layout.MapSize, MapSize).CopyTo(ult.AsSpan(Pro3Layout.Map + p * MapSize));
         pro[Pro3Layout.Macro..].CopyTo(ult.AsSpan(Macro));
         return ult;
+    }
+
+    /// <summary>Record of the controller itself on the cable (config mode 2dc8:6007). Identical to the dock
+    /// record up to the end of the key maps; the macro area after that is shorter and kept untouched.</summary>
+    public const int CableSize = 0x674;
+
+    /// <summary>Cable image → Pro 3 image (macro area of the Pro 3 left empty).</summary>
+    public static byte[] ExpandCable(ReadOnlySpan<byte> cable)
+    {
+        if (cable.Length != CableSize) throw new ArgumentException($"Ultimate-Konfiguration (Kabel) muss {CableSize} Byte haben");
+        var ult = new byte[Size];
+        Array.Fill(ult, (byte)0xFF);
+        cable[..Macro].CopyTo(ult);
+        return Expand(ult);
+    }
+
+    /// <summary>Pro 3 image → cable image: header, sticks, triggers and key maps from <paramref name="pro"/>,
+    /// everything from the macros on from <paramref name="original"/> (what the controller sent).</summary>
+    public static byte[] CompressCable(ReadOnlySpan<byte> pro, ReadOnlySpan<byte> original)
+    {
+        if (original.Length != CableSize) throw new ArgumentException($"Ultimate-Konfiguration (Kabel) muss {CableSize} Byte haben");
+        var cable = original.ToArray();
+        Compress(pro).AsSpan(0, Macro).CopyTo(cable);
+        return cable;
     }
 }

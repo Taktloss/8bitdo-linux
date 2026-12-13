@@ -37,4 +37,18 @@ public class UltimateLayoutTests
         Assert.Equal(0u, p.Keys[21]);
         Assert.Equal(Pro3Defaults.Keys(GamepadMode.Mode0)[..20], p.Keys[..20]);
     }
+
+    [Fact]
+    public void Cable_round_trip_keeps_the_macro_area_of_the_controller()
+    {
+        var cable = Pattern(UltimateLayout.CableSize);
+        var pro = UltimateLayout.ExpandCable(cable);
+        Assert.Equal(cable, UltimateLayout.CompressCable(pro, cable));
+        // a changed key lands in the cable image, the macro area stays as the controller sent it
+        pro[Pro3Layout.Map + 4] ^= 0xFF;
+        pro[Pro3Layout.Macro] ^= 0xFF;
+        var back = UltimateLayout.CompressCable(pro, cable);
+        Assert.Equal((byte)(cable[Pro3Layout.Map + 4] ^ 0xFF), back[Pro3Layout.Map + 4]);
+        Assert.Equal(cable[UltimateLayout.Macro..], back[UltimateLayout.Macro..]);
+    }
 }

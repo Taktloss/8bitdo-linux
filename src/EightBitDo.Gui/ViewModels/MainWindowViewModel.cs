@@ -70,10 +70,53 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public bool HasDevice => SelectedDevice != null;
 
-    /// <summary>Ultimate Bluetooth via its idle dock: write only while the controller is off, no live test/macros.</summary>
-    public bool IsUltimate => SelectedDevice is { } d && Pro3Device.IsUltimateDock(d);
+    /// <summary>Ultimate Bluetooth on the cable in config mode (2dc8:6007): no gamepad input meanwhile, no live test/macros.</summary>
+    public bool IsUltimate => SelectedDevice is { } d && Pro3Device.IsUltimateCable(d);
     public bool CanMacros => !IsUltimate;
-    private static string Title(HidrawInfo d) => Pro3Device.IsUltimateDock(d) ? "Ultimate Bluetooth" : "Pro 3";
+    private static string Title(HidrawInfo d) => Pro3Device.IsUltimateCable(d) ? "Ultimate Bluetooth" : "Pro 3";
+
+    /// <summary>An Ultimate is on the cable as a normal gamepad: offer to switch it into config mode.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenUltimateCommand))]
+    private bool _ultimateWaiting;
+
+    private bool CanOpenUltimate() => UltimateWaiting && !Busy;
+
+    [RelayCommand(CanExecute = nameof(CanOpenUltimate))]
+    private async Task OpenUltimateAsync()
+    {
+        await RunAsync("Schalte den Ultimate in den Einstellungsmodus (Controller rüttelt kurz) …",
+            () => Pro3Device.EnterUltimateConfig(),
+            r => r == null ? "Ultimate nicht erreicht – Kabel prüfen und noch einmal versuchen" : "Ultimate im Einstellungsmodus");
+        RefreshDevices();
+    }
+
+    /// <summary>Ultimate: leave config mode so it works as a gamepad again (also done when the window closes).</summary>
+    [RelayCommand]
+    private async Task ReleaseUltimateAsync()
+    {
+        if (!IsUltimate || SelectedDevice is not { } info) return;
+        await RunAsync("Gebe den Controller frei …", () =>
+        {
+            using var dev = Pro3Device.Open(info);
+            dev.ReturnToGamepad();
+            return true;
+        }, _ => "Ultimate ist wieder ein normales Gamepad – zum Einstellen erneut „Ultimate einstellen“");
+        RefreshDevices();
+    }
+
+    /// <summary>Called when the window closes: never leave the Ultimate stuck in config mode.</summary>
+    public void OnExit()
+    {
+        if (!IsUltimate || SelectedDevice is not { } info) return;
+        try
+        {
+            MacroRecording.DeviceGate.Wait(TimeSpan.FromSeconds(10));
+            using var dev = Pro3Device.Open(info);
+            dev.ReturnToGamepad();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException) { }
+    }
 
     // ---- navigation (bound to the RadioButtons of the top bar)
     public bool IsMapping { get => Page == Page.Mapping; set { if (value) Page = Page.Mapping; } }
@@ -118,6 +161,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private void RefreshDevices()
     {
         var found = Pro3Device.Find().ToList();
+        UltimateWaiting = !found.Any(Pro3Device.IsUltimateCable) && UltimateSwitch.FindXInput() != null;
         if (found.Select(d => d.DevicePath).SequenceEqual(Devices.Select(d => d.DevicePath))) return;
         Devices.Clear();
         foreach (var d in found) Devices.Add(d);
@@ -126,12 +170,17 @@ public partial class MainWindowViewModel : ViewModelBase
             SelectedDevice = null;
             Loaded = false;
             DeviceTitle = "Kein Controller verbunden";
-            DeviceDetails = "Pro 3: Receiver einstecken, Pad an · Ultimate: Controller aus, Dock eingesteckt";
+            DeviceDetails = "Pro 3: Receiver einstecken, Pad an · Ultimate: per USB-Kabel anschließen";
             Status = "Controller getrennt";
         }
         SelectedDevice ??= Devices.FirstOrDefault();
         if (Devices.Count == 0)
-            Status = "Kein 8BitDo-Gerät gefunden – Pro 3: Receiver + Pad an · Ultimate: Controller AUS, Dock eingesteckt · udev-Regel installiert?";
+        {
+            DeviceTitle = UltimateWaiting ? "Ultimate Bluetooth (Gamepad-Modus)" : "Kein Controller verbunden";
+            Status = UltimateWaiting
+                ? "Ultimate am Kabel gefunden – „Ultimate einstellen“ schaltet ihn in den Einstellungsmodus"
+                : "Kein 8BitDo-Gerät gefunden – Pro 3: Receiver + Pad an · Ultimate: per USB-Kabel · udev-Regel installiert?";
+        }
     }
 
     partial void OnSelectedDeviceChanged(HidrawInfo? value)
@@ -161,7 +210,7 @@ public partial class MainWindowViewModel : ViewModelBase
             var version = dev.ReadVersion();
             var cfg = dev.ReadConfig();
             var profiles = Enumerable.Range(0, Pro3Layout.ProfileCount).Select(i => dev.ReadProfile(i, cfg)).ToList();
-            return (version, cfg, profiles, local: dev.FromLocalCopy);
+            return (version, cfg, profiles);
         }, r =>
         {
             DeviceTitle = Title(info);
@@ -172,13 +221,11 @@ public partial class MainWindowViewModel : ViewModelBase
             ApplyActiveSlot(r.cfg.CurrentSlot);
             FollowActive(Profiles.ToList().FindIndex(p => p.IsActive));
             Loaded = true;
-            if (Pro3Device.IsUltimateDock(info))
+            if (Pro3Device.IsUltimateCable(info))
             {
                 foreach (var p in Profiles) p.IsActive = false;
                 FactoryActive = false;
-                return r.local
-                    ? "Ultimate: Dock leer – zuletzt mit diesem Tool gespeicherter Stand geladen. Profile wählst du mit der Profiltaste am Controller."
-                    : "Ultimate: Profile werden beim Einschalten auf den Controller übertragen, wählen mit der Profiltaste";
+                return "Ultimate gelesen – als Gamepad geht er erst nach „Controller freigeben“ oder dem Schließen wieder";
             }
             return Pro3Layout.IsProfileSlot(r.cfg.CurrentSlot)
                 ? $"Aktiv: Profil {r.cfg.CurrentSlot + 1}"
@@ -254,7 +301,7 @@ public partial class MainWindowViewModel : ViewModelBase
         await RunAsync($"Speichere {ed.Number} …", () =>
         {
             using var dev = Pro3Device.Open(info);
-            var backup = Backups.Save(dev.ReadConfig().ToArray());
+            var backup = Backups.Save(dev.ReadConfig().ToArray(), IsUltimate ? "ultimate" : "pro3");
             dev.WriteProfile(ed.Index, prof);
             return backup;
         }, backup =>
@@ -262,7 +309,7 @@ public partial class MainWindowViewModel : ViewModelBase
             ed.Exists = true;
             ed.IsDirty = false;
             return IsUltimate
-                ? $"✅ {ed.Number} im Dock · jetzt Controller einschalten – er übernimmt es beim Verbinden · Backup: {Path.GetFileName(backup)}"
+                ? $"✅ {ed.Number} gespeichert und geprüft · wirkt nach „Controller freigeben“ · Backup: {Path.GetFileName(backup)}"
                 : $"✅ {ed.Number} gespeichert und geprüft · Backup: {Path.GetFileName(backup)}";
         });
     }

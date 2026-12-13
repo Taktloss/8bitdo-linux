@@ -450,5 +450,45 @@ Damit funktioniert die Makro-Aufnahme (`MacroRecorder`, `8bitdo-cli record`). En
   Unter Linux hat `0x3106` nur das XUSB-Interface (255/93/1). MS-OS-Deskriptor (`0xEE`, Vendor-Code `0x90`):
   Compat-ID nur `XUSB10`, kein Moduswechsel durch die Abfrage. `usbrr_changeXinputMode` setzt nur einen Schalter,
   der nach einem Firmware-Update ausgewertet wird.
-- ❓ Wie Windows `0x3106` als HID sieht. Nächster Schritt: Mitschnitt in der Windows-VM (vm/README.md).
-- Stand der Oberfläche: Branch `ultimate-gui-experimentell`, nicht in main.
+- Gelöst über das Kabel, siehe nächster Abschnitt. Der Dock-Weg wird nicht mehr benutzt.
+
+## Ultimate Bluetooth am Kabel: Einstellungsmodus 2dc8:6007 (2026-12-13) ✅
+
+Quelle: Mitschnitt der „8BitDo Ultimate Software" V1 (2.16) in der Windows-VM (`captures/*_ultimate-kabel.pcapng`),
+danach unter Linux nachgebaut und am Gerät geprüft (Lesen, Schreiben, Commit, Rücklesen, Tastentest).
+
+**Umschalten (Anklopfen):** Der eingeschaltete Ultimate am Kabel (`3106`, XUSB) bekommt fünf Rüttel-Pakete
+(XUSB-Ausgabe `00 08 00 <stark> <schwach> 00 00 00`) mit den Werten (1,0) (0,1) (1,1) (5,1) (0,0), **je 16 ms
+Abstand**, das Ganze dreimal (Pausen 330 ms und 1,36 s). Etwa eine Sekunde später meldet er sich als `2dc8:6007`
+mit einem HID-Interface (Report `0x81` raus, `0x02` rein, 64 Byte). Ohne die 16 ms Abstand passiert nichts.
+Unter Linux geht das über die Force-Feedback-Schnittstelle von xpad (`EVIOCSFF`, Werte × 256), kein Treiber-Lösen
+nötig: `UltimateSwitch.SendKnock`. Im Modus `6007` sendet der Controller keine Gamepad-Eingaben.
+
+**Protokoll:** wie am Dock mit Längenbyte (`81 | n | 04 | Kopf | Nutzdaten`), aber 45-Byte-Blöcke (n = 0x3e,
+füllt die 64 Byte genau). Ablauf der V1:
+
+| Schritt | Rahmen |
+|---|---|
+| Hallo (Kanal 0) | `81 05 00 21 01` → Antwort `02 22 6f …` |
+| Eingaben aus | cmd 7 sub 0 |
+| Lesen | cmd 2, total `0x674`, je 45 Byte (V1 schickt crc `0x4f5b`, `0xffff` geht auch) |
+| Schreiben | cmd 1, total `0x674`, je 45 Byte, crc = CRC-16/MODBUS **des Blocks** |
+| Commit | cmd 6 sub `0x15` → Ack nach ~100 ms (Pro 3: sub `0x123`) |
+| Zurück zum Gamepad | cmd 7 sub 1, dann dreimal `81 05 00 51 02` → meldet sich wieder als `3106` |
+
+Die V1 schickt außerdem gelegentlich cmd `0x14` sub 3 (crc `0xffff`); fürs Schreiben nicht nötig.
+cmd `0x100` (Version) fragt sie nicht ab.
+
+**Datensatz `0x674` Byte:** bis zum Ende der Tastenbelegungen (`0x1DC`) gleich dem Dock-Datensatz
+(`UltimateLayout`, 20 Tasten je Profil). Ab `0x1DC` folgt ein kürzerer Makro-Bereich, den das Tool unverändert
+zurückschreibt. `crc_value` (`0x0C`) lässt die V1 auf `0xFFFFFFFF`.
+
+**Werkseinstellung eines neuen Profils (V1):** Modus XInput, A/B wie beim Pro 3 (A → `0x1000`, B → `0x2000`),
+X/Y **nicht** getauscht (`0x10`/`0x20`), Stern → Screenshot, P1 leer, P2 → `0x10000`, Trigger 30–100 %
+(`UltimateDefaults`). Hinweis zur Beschriftung: Der Ultimate hat A rechts, B unten. Am PC zählt die Position,
+deshalb wirkt die Taste mit dem Aufdruck B in der Werkseinstellung als Xbox-A.
+
+**Im Tool:** CLI `ultimate` (umschalten, lesen, sichern, zurückschalten; `--bleiben` lässt ihn im
+Einstellungsmodus für `show`/`restore`/`apply`, Ende mit `ultimate zurueck`). Oberfläche: Knopf
+„Ultimate einstellen“, nach dem Speichern „Controller freigeben“; beim Schließen schaltet sie ihn zurück.
+Bleibt er doch im Einstellungsmodus hängen: Kabel ziehen und wieder einstecken.

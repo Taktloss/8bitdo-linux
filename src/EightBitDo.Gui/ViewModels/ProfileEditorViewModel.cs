@@ -253,13 +253,15 @@ public partial class ProfileEditorViewModel : ViewModelBase
     private void LoadCore(Pro3Profile? p, bool exists)
     {
         Exists = exists;
-        var dm = IsUltimate ? GamepadMode.Mode0 : GamepadMode.XInput;
-        p ??= new Pro3Profile { Name = $"Profil {Index + 1}", Mode = dm, Keys = Pro3Defaults.Keys(dm) };
+        p ??= IsUltimate
+            ? new Pro3Profile { Name = $"Profil {Index + 1}", Mode = UltimateDefaults.Mode, Keys = UltimateDefaults.Keys(),
+                                LeftTrigger = UltimateDefaults.Trigger, RightTrigger = UltimateDefaults.Trigger }
+            : new Pro3Profile { Name = $"Profil {Index + 1}", Mode = GamepadMode.XInput, Keys = Pro3Defaults.Keys(GamepadMode.XInput) };
         Name = p.Name;
         Mode = p.Mode;
         (_lsStart, _lsEnd) = (p.LeftStick.Start, p.LeftStick.End);
         (_rsStart, _rsEnd) = (p.RightStick.Start, p.RightStick.End);
-        var dt = Pro3Defaults.Trigger(p.Mode);
+        var dt = IsUltimate ? UltimateDefaults.Trigger : Pro3Defaults.Trigger(p.Mode);
         (_ltStart, _ltEnd) = ((p.LeftTrigger ?? dt).Start, (p.LeftTrigger ?? dt).End);
         (_rtStart, _rtEnd) = ((p.RightTrigger ?? dt).Start, (p.RightTrigger ?? dt).End);
         (_xrL, _xrR) = (p.XRumbleLeft, p.XRumbleRight);
@@ -267,7 +269,7 @@ public partial class ProfileEditorViewModel : ViewModelBase
         RumbleRight = Pro3Profile.RumbleToLevel(p.RumbleRight);
         foreach (var s in Specials) s.IsChecked = p.Special.HasFlag(s.Flag);
 
-        var def = Pro3Defaults.Keys(p.Mode);
+        var def = IsUltimate ? UltimateDefaults.Keys() : Pro3Defaults.Keys(p.Mode);
         if (Mapping.Count == 0)
             for (int i = 0; i < Pro3Layout.KeySlots; i++)
             {

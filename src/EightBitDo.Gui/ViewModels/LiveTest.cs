@@ -53,7 +53,7 @@ public partial class MainWindowViewModel
     {
         if (IsLiveTest) { StopLiveTest(); return; }
         if (SelectedDevice is not { } info) { LiveInfo = "Kein Controller verbunden"; return; }
-        if (IsUltimate) { LiveInfo = "Beim Ultimate nicht möglich: Einstellen geht nur bei ausgeschaltetem Controller"; return; }
+        if (IsUltimate) { LiveInfo = "Beim Ultimate nicht möglich: im Einstellungsmodus sendet er keine Tasten"; return; }
         if (Busy || MacroRecording.Active != null) { LiveInfo = "Gerade beschäftigt – gleich nochmal versuchen"; return; }
 
         IsLiveTest = true;

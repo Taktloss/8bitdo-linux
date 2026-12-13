@@ -16,6 +16,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         // narrower sidebar, gutters and picker on small windows so the pages keep their room
         SizeChanged += (_, e) => Classes.Set("compact", e.NewSize.Width < 1120);
+        Closed += (_, _) => (DataContext as MainWindowViewModel)?.OnExit();
         DataContextChanged += (_, _) =>
         {
             if (DataContext is MainWindowViewModel vm) vm.Firmware.Confirm = Confirm;

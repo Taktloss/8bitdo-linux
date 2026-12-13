@@ -72,6 +72,14 @@
                             </StackPanel>
                         </Grid>
                         <TextBlock Classes="dim small" Text="{Binding DeviceDetails}" TextWrapping="Wrap" LineHeight="17"/>
+                        <Button Classes="primary" Command="{Binding OpenUltimateCommand}" IsVisible="{Binding UltimateWaiting}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Content="Ultimate einstellen"
+                                ToolTip.Tip="Schaltet den Ultimate am Kabel in den Einstellungsmodus (er rüttelt kurz). Solange er darin ist, sendet er keine Eingaben."/>
+                        <Button Command="{Binding ReleaseUltimateCommand}" IsVisible="{Binding IsUltimate}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Content="Controller freigeben"
+                                ToolTip.Tip="Einstellungsmodus beenden – der Ultimate ist danach wieder ein normales Gamepad"/>
                         <Button Command="{Binding ReadDeviceCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                 ToolTip.Tip="Profile und Einstellungen neu vom Controller laden">
                             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -187,6 +195,8 @@
                 <TextBlock Classes="h1" Text="{Binding DeviceTitle}" HorizontalAlignment="Center"/>
                 <TextBlock Classes="dim" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"
                            Text="Sobald der Controller verbunden ist, werden seine drei Profile gelesen. Geändert wird erst, wenn du speicherst."/>
+                <Button Classes="primary" Command="{Binding OpenUltimateCommand}" HorizontalAlignment="Center" Padding="20,0" Margin="0,8,0,0"
+                        IsVisible="{Binding UltimateWaiting}" Content="Ultimate einstellen"/>
                 <Button Classes="primary" Command="{Binding ReadDeviceCommand}" HorizontalAlignment="Center" Padding="20,0" Margin="0,8,0,0"
                         IsVisible="{Binding HasDevice}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
