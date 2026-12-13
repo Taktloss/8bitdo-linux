@@ -516,4 +516,10 @@ endet genau bei `0x674`. Kein EraseMacro/WriteMacro, normaler Schreibvorgang mit
 Gemessen: Schritt-Zeiten 20, 40, 50, 100, 200, 300 ms und Pausen (Tasten 0) 100 und 500 ms kommen exakt so
 (±2 ms) am evdev an. Die Schritte folgen lückenlos aufeinander. Kein Name, keine Wiederholung.
 `crc_value` (`0x0C`) setzt die V1 neu, der Controller prüft ihn aber nicht (Schreiben ohne Änderung wirkt).
-Im Tool: `UltimateMacros`; Oberfläche mit Auslöser P1/P2, ohne Name/Wiederholung/Aufnahme.
+Im Tool: `UltimateMacros`; Oberfläche mit Auslöser P1/P2, ohne Name/Wiederholung.
+
+**Aufnahme:** Im Einstellungsmodus sendet der Ultimate keine Tasten; die Live-Abfrage des Pro 3
+(REPORTSTATE `0xAA01`, cmd 3 sub `0x123`) bleibt unbeantwortet. Die Oberfläche gibt ihn deshalb für die
+Aufnahme als Gamepad frei, liest das xpad-evdev-Gerät (`UltimateGamepad`: BTN_SOUTH→A, BTN_EAST→B,
+BTN_NORTH→X, BTN_WEST→Y, Hat→Steuerkreuz, ABS_Z/RZ ≥ 64→L2/R2) und klopft danach wieder in 6007.
+Aufgenommen wird damit, was der Controller nach der Belegung des aktiven Profils sendet.
