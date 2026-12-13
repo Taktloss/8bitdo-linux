@@ -524,6 +524,10 @@ Aufnahme als Gamepad frei, liest das xpad-evdev-Gerät (`UltimateGamepad`: BTN_S
 BTN_NORTH→X, BTN_WEST→Y, Hat→Steuerkreuz, ABS_Z/RZ ≥ 64→L2/R2) und klopft danach wieder in 6007.
 Aufgenommen wird damit, was der Controller nach der Belegung des aktiven Profils sendet.
 
+**Firmware-Version (2026-12-13) ✅:** Die Antwort auf das Hallo `81 05 00 21 01` im Einstellungsmodus ist
+`02 22 VV …` wie beim Dock: `VV` = Version × 100 (`0x6F` → 1.11, passt zur aufgespielten `type41_1.11.dat`).
+`bcdDevice` von 3106 (`0x0114`) ist **nicht** die Firmware. Als Gamepad (3106, nur xpad) lässt sich die Version nicht abfragen.
+
 **Trigger und Vibration (2026-12-13) ✅:** gleiche Felder wie beim Pro 3 und am Kabel wirksam. Gemessen:
 linker Trigger 0–50 % meldet halb gedrückt schon fast Vollausschlag (Werte nur in 2er-Schritten, also
 hochskaliert). Vibration links 1/5 gegen rechts 5/5 deutlich schwächer gespürt.
