@@ -70,6 +70,11 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public bool HasDevice => SelectedDevice != null;
 
+    /// <summary>Ultimate Bluetooth via its idle dock: write only while the controller is off, no live test/macros.</summary>
+    public bool IsUltimate => SelectedDevice is { } d && Pro3Device.IsUltimateDock(d);
+    public bool CanMacros => !IsUltimate;
+    private static string Title(HidrawInfo d) => Pro3Device.IsUltimateDock(d) ? "Ultimate Bluetooth" : "Pro 3";
+
     // ---- navigation (bound to the RadioButtons of the top bar)
     public bool IsMapping { get => Page == Page.Mapping; set { if (value) Page = Page.Mapping; } }
     public bool IsMacros { get => Page == Page.Macros; set { if (value) Page = Page.Macros; } }
@@ -101,7 +106,7 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>Main view, sticks and triggers show the pressed keys / positions right away.</summary>
     private void AutoStartLive()
     {
-        if (!IsLivePage(Page) || IsLiveTest || !Loaded || Busy || MacroRecording.Active != null || SelectedDevice == null) return;
+        if (!IsLivePage(Page) || IsLiveTest || !Loaded || Busy || MacroRecording.Active != null || SelectedDevice == null || IsUltimate) return;
         // automatic start never uses the device's live mode: it silences L4/R4 (also in games) and blocks the device
         LiveGameView = true;
         ToggleLiveTest();
@@ -121,19 +126,23 @@ public partial class MainWindowViewModel : ViewModelBase
             SelectedDevice = null;
             Loaded = false;
             DeviceTitle = "Kein Controller verbunden";
-            DeviceDetails = "Receiver einstecken und Pro 3 einschalten";
+            DeviceDetails = "Pro 3: Receiver einstecken, Pad an · Ultimate: Controller aus, Dock eingesteckt";
             Status = "Controller getrennt";
         }
         SelectedDevice ??= Devices.FirstOrDefault();
         if (Devices.Count == 0)
-            Status = "Kein 8BitDo-Gerät gefunden – Receiver eingesteckt, Pad an, udev-Regel installiert?";
+            Status = "Kein 8BitDo-Gerät gefunden – Pro 3: Receiver + Pad an · Ultimate: Controller AUS, Dock eingesteckt · udev-Regel installiert?";
     }
 
     partial void OnSelectedDeviceChanged(HidrawInfo? value)
     {
         OnPropertyChanged(nameof(HasDevice));
+        OnPropertyChanged(nameof(IsUltimate));
+        OnPropertyChanged(nameof(CanMacros));
+        foreach (var p in Profiles) p.IsUltimate = IsUltimate;
+        if (IsUltimate && Page == Page.Macros) Page = Page.Mapping;
         if (value == null) return;
-        DeviceTitle = "Pro 3";
+        DeviceTitle = Title(value);
         DeviceDetails = value.Name;
         _ = ReadDeviceAsync();
     }
@@ -152,10 +161,10 @@ public partial class MainWindowViewModel : ViewModelBase
             var version = dev.ReadVersion();
             var cfg = dev.ReadConfig();
             var profiles = Enumerable.Range(0, Pro3Layout.ProfileCount).Select(i => dev.ReadProfile(i, cfg)).ToList();
-            return (version, cfg, profiles);
+            return (version, cfg, profiles, local: dev.FromLocalCopy);
         }, r =>
         {
-            DeviceTitle = "Pro 3";
+            DeviceTitle = Title(info);
             DeviceDetails = r.version == null
                 ? info.Name
                 : $"Firmware {r.version.Firmware:0.00} · {info.Name.Replace("8BitDo 8BitDo", "8BitDo")}";
@@ -163,6 +172,14 @@ public partial class MainWindowViewModel : ViewModelBase
             ApplyActiveSlot(r.cfg.CurrentSlot);
             FollowActive(Profiles.ToList().FindIndex(p => p.IsActive));
             Loaded = true;
+            if (Pro3Device.IsUltimateDock(info))
+            {
+                foreach (var p in Profiles) p.IsActive = false;
+                FactoryActive = false;
+                return r.local
+                    ? "Ultimate: Dock leer – zuletzt mit diesem Tool gespeicherter Stand geladen. Profile wählst du mit der Profiltaste am Controller."
+                    : "Ultimate: Profile werden beim Einschalten auf den Controller übertragen, wählen mit der Profiltaste";
+            }
             return Pro3Layout.IsProfileSlot(r.cfg.CurrentSlot)
                 ? $"Aktiv: Profil {r.cfg.CurrentSlot + 1}"
                 : "Aktiv: Werkseinstellung – mit der Profiltaste am Controller umschalten";
@@ -181,7 +198,7 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>Cheap read of cur_slot so the sidebar follows the profile button on the controller.</summary>
     private async Task PollActiveSlotAsync()
     {
-        if (!Loaded || SelectedDevice is not { } info) return;
+        if (!Loaded || SelectedDevice is not { } info || IsUltimate) return;
         if (!MacroRecording.DeviceGate.Wait(0)) return; // device in use – try next tick
         int? slot = null;
         try
@@ -244,7 +261,9 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             ed.Exists = true;
             ed.IsDirty = false;
-            return $"✅ {ed.Number} gespeichert und geprüft · Backup: {Path.GetFileName(backup)}";
+            return IsUltimate
+                ? $"✅ {ed.Number} im Dock · jetzt Controller einschalten – er übernimmt es beim Verbinden · Backup: {Path.GetFileName(backup)}"
+                : $"✅ {ed.Number} gespeichert und geprüft · Backup: {Path.GetFileName(backup)}";
         });
     }
 

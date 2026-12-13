@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using EightBitDo.Hid;
 using EightBitDo.Protocol;
 
@@ -9,10 +10,17 @@ public sealed class Pro3Device : IDisposable
     public HidrawInfo Info { get; }
     public AdvanceClient Client { get; }
 
-    private Pro3Device(HidrawInfo info, AdvanceClient client)
+    /// <summary>Ultimate Bluetooth via its idle dock (2dc8:3109, controller off): 20 key slots, no macros here.</summary>
+    public bool IsUltimate { get; }
+
+    /// <summary>True when the dock was empty and <see cref="ReadConfig"/> returned the last image written by this tool.</summary>
+    public bool FromLocalCopy { get; private set; }
+
+    private Pro3Device(HidrawInfo info, AdvanceClient client, bool ultimate)
     {
         Info = info;
         Client = client;
+        IsUltimate = ultimate;
     }
 
     /// <summary>
@@ -20,11 +28,21 @@ public sealed class Pro3Device : IDisposable
     /// the Ultimate too), so the product name decides – never talk Pro 3 protocol to another controller.
     /// </summary>
     public static IEnumerable<HidrawInfo> Find() =>
-        HidrawEnumerator.Find8BitDoConfigInterfaces().Where(IsPro3);
+        HidrawEnumerator.Find8BitDoConfigInterfaces().Where(i => IsPro3(i) || IsUltimateDock(i));
 
     public static bool IsPro3(HidrawInfo info) => info.Name.Contains("Pro 3", StringComparison.OrdinalIgnoreCase);
 
-    public static Pro3Device Open(HidrawInfo info) => new(info, AdvanceClient.Open(info.DevicePath));
+    /// <summary>Idle dock of the Ultimate Bluetooth: only reachable while the controller is off.</summary>
+    public static bool IsUltimateDock(HidrawInfo info) =>
+        info.ProductId == 0x3109 && info.Name.Contains("Ultimate", StringComparison.OrdinalIgnoreCase);
+
+    public static Pro3Device Open(HidrawInfo info) => IsUltimateDock(info)
+        ? new(info, new AdvanceClient(new LengthPrefixTransport(new HidrawDevice(info.DevicePath))) { ChunkSize = LengthPrefixTransport.MaxPayload }, true)
+        : new(info, AdvanceClient.Open(info.DevicePath), false);
+
+    /// <summary>Last image written to the Ultimate: the dock forgets it on unplug, the controller keeps it.</summary>
+    public static string UltimateCopyPath { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "8bitdo-linux", "ultimate_last.bin");
 
     /// <summary>Optional choice for <see cref="OpenFirst"/>: "receiver", "kabel" or a /dev/hidrawN path.</summary>
     public static string? Preferred { get; set; }
@@ -50,7 +68,19 @@ public sealed class Pro3Device : IDisposable
 
     public AdvanceClient.VersionInfo? ReadVersion() => Client.ReadVersion();
 
-    public Pro3Config ReadConfig() => new(Client.ReadConfig(Pro3Layout.Size));
+    public Pro3Config ReadConfig()
+    {
+        if (!IsUltimate) return new(Client.ReadConfig(Pro3Layout.Size));
+        var cfg = new Pro3Config(UltimateLayout.Expand(Client.ReadConfig(UltimateLayout.Size)));
+        FromLocalCopy = false;
+        bool empty = Enumerable.Range(0, Pro3Layout.ProfileCount).All(p => !cfg.IsEnabled(p));
+        if (empty && File.Exists(UltimateCopyPath) && new FileInfo(UltimateCopyPath).Length == Pro3Layout.Size)
+        {
+            FromLocalCopy = true;
+            return new(File.ReadAllBytes(UltimateCopyPath));
+        }
+        return cfg;
+    }
 
     public int ReadCurrentSlot()
     {
@@ -65,6 +95,11 @@ public sealed class Pro3Device : IDisposable
     public void WriteConfig(Pro3Config cfg, int macroProfile = -1, IReadOnlyList<Pro3Macro>? macros = null)
     {
         var img = cfg.ToArray();
+        if (IsUltimate)
+        {
+            WriteUltimate(img, macros);
+            return;
+        }
         using (Client.PauseReports())
         {
             Client.WriteConfig(0, img, img.Length);
@@ -95,12 +130,38 @@ public sealed class Pro3Device : IDisposable
         }
     }
 
+    private void WriteUltimate(byte[] img, IReadOnlyList<Pro3Macro>? macros)
+    {
+        if (macros is { Count: > 0 }) throw new NotSupportedException("Makros werden beim Ultimate noch nicht unterstützt");
+        var ult = UltimateLayout.Compress(img);
+        // crc_value: the Windows software sets CRC-16/MODBUS over the whole record (old field included) before
+        // every write. The controller seems to take the dock's record only when this value changes.
+        BinaryPrimitives.WriteUInt32LittleEndian(ult.AsSpan(Pro3Layout.Crc), Crc16Modbus.Compute(ult));
+        img.AsSpan(Pro3Layout.Crc, 4).Clear();
+        ult.AsSpan(Pro3Layout.Crc, 4).CopyTo(img.AsSpan(Pro3Layout.Crc));
+        // Windows software in idle mode (m_IDLE): Reportstate(1) before, Reportstate(0) after the write
+        Client.Transfer(Frame.Plain(Cmd.ReportState, 1), Cmd.ReportState);
+        try
+        {
+            Client.WriteConfig(0, ult, ult.Length);
+            // the idle dock never acks the commit (re/PROTOCOL.md)
+            try { Client.Commit(); } catch (IOException) { }
+        }
+        finally { Client.Transfer(Frame.Plain(Cmd.ReportState, 0), Cmd.ReportState); }
+        var back = Client.ReadConfig(UltimateLayout.Size);
+        if (!SameIgnoringSlot(back, ult)) throw new IOException("Zurückgelesene Config weicht vom geschriebenen Image ab");
+        Directory.CreateDirectory(Path.GetDirectoryName(UltimateCopyPath)!);
+        File.WriteAllBytes(UltimateCopyPath, img);
+        FromLocalCopy = false;
+    }
+
     /// <summary>Reads one profile including the macro step data (null = profile not created).</summary>
     public Pro3Profile? ReadProfile(int profile, Pro3Config? cfg = null)
     {
         cfg ??= ReadConfig();
         var p = cfg.GetProfile(profile);
         if (p == null || p.Macros.Count == 0) return p;
+        if (IsUltimate) return p with { Macros = [] };
         ushort sub = (ushort)((byte)cfg.Mode << 8 | profile);
         var macros = new List<Pro3Macro>();
         using (Client.PauseReports())

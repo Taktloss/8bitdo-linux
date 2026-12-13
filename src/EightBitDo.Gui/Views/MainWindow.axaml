@@ -169,7 +169,7 @@
             <Border DockPanel.Dock="Top" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="16,10,16,0">
                 <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" IsEnabled="{Binding Loaded}">
                     <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsMapping}" Content="Belegung" Tag="{StaticResource IcoMapping}"/>
-                    <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsMacros}" Content="Makros" Tag="{StaticResource IcoMacros}"/>
+                    <RadioButton Classes="nav" GroupName="nav" IsVisible="{Binding CanMacros}" IsChecked="{Binding IsMacros}" Content="Makros" Tag="{StaticResource IcoMacros}"/>
                     <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsSticks}" Content="Sticks" Tag="{StaticResource IcoSticks}"/>
                     <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsTriggers}" Content="Trigger" Tag="{StaticResource IcoTriggers}"/>
                     <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsVibration}" Content="Vibration" Tag="{StaticResource IcoVibration}"/>
