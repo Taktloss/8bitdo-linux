@@ -44,7 +44,14 @@ public sealed class Pro3Device : IDisposable
         var dev = new Pro3Device(info, new AdvanceClient(new LengthPrefixTransport(raw)) { ChunkSize = Frame.MaxPayload }, raw);
         // like the Ultimate Software V1: channel-0 hello (00 21 01), then input reports off (Reportstate 0)
         dev.SendRaw(0x00, 0x21, 0x01);
-        Thread.Sleep(20);
+        // its answer carries the firmware version like the dock's: 02 xx VV … (0x6F → 1.11, verified 2026-12-13)
+        var buf = new byte[Frame.ReportSize];
+        for (var end = Environment.TickCount64 + 300; dev.UltimateFirmware == null && Environment.TickCount64 < end;)
+        {
+            int n = raw.Read(buf, (int)Math.Max(1, end - Environment.TickCount64));
+            if (n == 0) break;
+            dev.UltimateFirmware = InstalledFirmware.ParseDockVersion(buf.AsSpan(0, n));
+        }
         dev.Client.Drain();
         dev.Client.Transfer(Frame.Plain(Cmd.ReportState, Cmd.ReportsPause), Cmd.ReportState);
         return dev;
@@ -120,6 +127,10 @@ public sealed class Pro3Device : IDisposable
 
     /// <summary>The Ultimate on the cable does not answer cmd 0x100 (V1 never asks), so null there.</summary>
     public AdvanceClient.VersionInfo? ReadVersion() => IsUltimate ? null : Client.ReadVersion();
+
+    /// <summary>Ultimate on the cable: firmware version from the answer to the hello in <see cref="Open"/>
+    /// (e.g. "1.11"), null if it did not answer. The Ultimate does not answer the version command.</summary>
+    public string? UltimateFirmware { get; private set; }
 
     public Pro3Config ReadConfig()
     {

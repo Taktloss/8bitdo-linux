@@ -80,4 +80,12 @@ public class UltimateMacroTests
         g.Apply(0, 0, 0);
         Assert.Equal(0, g.Buttons);
     }
+
+    [Fact]
+    public void Hello_answer_in_config_mode_carries_the_firmware_version()
+    {
+        // answer of the Ultimate (6007) to 81 05 00 21 01, from the V1 capture of 2026-12-13
+        var reply = Convert.FromHexString("02226f0000002202010000001c10020002000000ab880201");
+        Assert.Equal("1.11", EightBitDo.Devices.InstalledFirmware.ParseDockVersion(reply));
+    }
 }

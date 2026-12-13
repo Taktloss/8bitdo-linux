@@ -110,7 +110,13 @@ public partial class FirmwareViewModel : ObservableObject
     public async Task RefreshInstalledAsync()
     {
         if (Flashing) return;
-        var found = await Task.Run(InstalledFirmware.Read);
+        // the config interfaces are shared with save/read, live test and recording: one user at a time
+        var found = await Task.Run(() =>
+        {
+            if (!MacroRecording.DeviceGate.Wait(TimeSpan.FromSeconds(15))) return [];
+            try { return InstalledFirmware.Read(); }
+            finally { MacroRecording.DeviceGate.Release(); }
+        });
         foreach (var c in Cards)
         {
             var d = found.FirstOrDefault(x => x.Target == c.Target);

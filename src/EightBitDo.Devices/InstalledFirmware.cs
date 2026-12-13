@@ -12,6 +12,9 @@ public static class InstalledFirmware
 {
     const ushort Vendor = 0x2DC8, PidIdle = 0x3109, PidUltimateXinput = 0x3106;
 
+    /// <summary>Last version read from the Ultimate in config mode (as a gamepad it cannot be asked).</summary>
+    static string? LastUltimate;
+
     public static IReadOnlyList<InstalledDevice> Read()
     {
         var list = new List<InstalledDevice>();
@@ -20,6 +23,12 @@ public static class InstalledFirmware
             try
             {
                 using var dev = Pro3Device.Open(info);
+                if (dev.IsUltimate)
+                {
+                    if (dev.UltimateFirmware is { } uv) LastUltimate = uv;
+                    list.Add(new InstalledDevice(FirmwareTarget.UltimateBt, dev.UltimateFirmware, "per Kabel, Einstellungsmodus"));
+                    continue;
+                }
                 if (dev.ReadVersion() is not { } v) continue;
                 var target = v.PadProductId == FirmwareFile.PidPro3Adapter ? FirmwareTarget.Pro3Adapter : FirmwareTarget.Pro3;
                 if (list.All(d => d.Target != target))
@@ -32,8 +41,11 @@ public static class InstalledFirmware
         foreach (var dock in all.Where(d => d.ProductId == PidIdle && d.IsConfigInterface && !Pro3Device.IsPro3(d)
                                             && d.Name.Contains("Ultimate", StringComparison.OrdinalIgnoreCase)))
             list.Add(new InstalledDevice(FirmwareTarget.UltimateBtDock, TryReadDock(dock.DevicePath), "Dock im Leerlauf"));
-        if (UsbHasDevice(Vendor, PidUltimateXinput))
-            list.Add(new InstalledDevice(FirmwareTarget.UltimateBt, null, "Version im Normalbetrieb nicht lesbar"));
+        if (UsbHasDevice(Vendor, PidUltimateXinput) && list.All(d => d.Target != FirmwareTarget.UltimateBt))
+            list.Add(LastUltimate is { } last
+                ? new InstalledDevice(FirmwareTarget.UltimateBt, last, "zuletzt im Einstellungsmodus gelesen")
+                : new InstalledDevice(FirmwareTarget.UltimateBt, null,
+                    "Version nur im Einstellungsmodus lesbar – „Ultimate einstellen“ klicken"));
         return list;
     }
 
