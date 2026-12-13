@@ -30,7 +30,11 @@ public partial class FirmwareCard(FirmwareTarget target, string title, bool canF
     public string? JustInstalled { get; set; }
     public int? InstalledNumber { get; set; }
 
-    public bool ShowUpdateButton => CanFlash && LatestInfo != null && !IsBusy;
+    public bool ShowUpdateButton => CanFlash && LatestInfo != null && !IsBusy && !UpToDateUltimate;
+
+    /// <summary>Ultimate with a known, current version: no reinstall offered – flashing it is risky (it was bricked
+    /// once), so it is only offered for a newer version or when the version is unknown (e.g. to repair it).</summary>
+    private bool UpToDateUltimate => Target == FirmwareTarget.UltimateBt && InstalledNumber != null && !UpdateAvailable;
     public string UpdateText => UpdateAvailable ? $"Auf {LatestInfo?.Version} aktualisieren" : $"{LatestInfo?.Version} installieren";
     public bool HasNotes => Notes.Length > 0;
     public bool HasStatus => Status.Length > 0;
