@@ -404,3 +404,15 @@ Damit funktioniert die Makro-Aufnahme (`MacroRecorder`, `8bitdo-cli record`). En
   und committed → der Receiver meldet danach `cur_slot 0`, das Pad bleibt aber bei der Werkseinstellung (Profil-LED
   unverändert, L4 sendet nichts), auch nach Aus-/Einschalten. Der Wert wurde zurückgeschrieben. Die Original-Software
   hat ebenfalls nur `get…CurrentSlot`, keine Setter. Umschalten nur per Profiltaste.
+
+## Ultimate Bluetooth: Dock im Leerlauf (2026-12-13) ✅
+
+- Controller aus → Dock `2dc8:3109` „Ultimate Wireless Controller“ mit Config-Interface (Report `0x81` raus, `0x02` rein).
+  Ist der Controller verbunden, wird der Dock zu `3106` (nur X-Input, kein HID) – dann kein Konfig-Weg unter Linux.
+- Rahmen **mit Längenbyte**: `81 | n | 04 | cmd | sub | len | crc | …` (Inhalt wie beim Pro 3, um ein Byte verschoben).
+- Version (cmd `0x0100`, nur lesend): Antwort `02 04 04 00 00 01 06 00 4c f0 06 00 … | 68 00 00 80 07 60` →
+  Firmware `0x68` = 1.04, verbundene Pad-PID **`0x6007`**. Der Dock spricht also das Advance-Protokoll des Pro 3.
+- Das Original-Programm stellt den Ultimate über dieselben DLL-Funktionen ein wie den Pro 3
+  (`readUltimateBT`/`writeUltimateBT`, Makros, `WritePro2Name`, `StartConfig`) und kennt einen Leerlauf-Modus (`m_IDLE`).
+- Nächster Schritt: Konfiguration lesen (nur lesend) und das Struct `custom_config_record_t` der Ultimate-Variante
+  mit dem des Pro 3 vergleichen. ❓ Ob Einstellungen im Dock landen und beim Verbinden zum Controller übertragen werden.
