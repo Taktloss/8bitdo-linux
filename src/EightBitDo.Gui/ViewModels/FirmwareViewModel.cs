@@ -25,20 +25,24 @@ public partial class FirmwareCard(FirmwareTarget target, string title, bool canF
     [ObservableProperty] private bool _isWaiting;
     [ObservableProperty] private bool _updateAvailable;
     [ObservableProperty] private bool _connected;
+    /// <summary>The "experimental" setting: without it the card only shows versions.</summary>
+    [ObservableProperty] private bool _flashingEnabled;
     public FirmwareInfo? LatestInfo { get; set; }
     /// <summary>Version flashed in this session (the Ultimate cannot report its version in normal mode).</summary>
     public string? JustInstalled { get; set; }
     public int? InstalledNumber { get; set; }
 
-    public bool ShowUpdateButton => CanFlash && LatestInfo != null && !IsBusy && !UpToDateUltimate;
+    public bool ShowUpdateButton => FlashingEnabled && CanFlash && LatestInfo != null && !IsBusy && !UpToDateUltimate;
 
     /// <summary>Ultimate with a known, current version: no reinstall offered – flashing it is risky (it was bricked
     /// once), so it is only offered for a newer version or when the version is unknown (e.g. to repair it).</summary>
     private bool UpToDateUltimate => Target == FirmwareTarget.UltimateBt && InstalledNumber != null && !UpdateAvailable;
+    public bool ShowExperimentalHint => CanFlash && UpdateAvailable && !FlashingEnabled;
     public string UpdateText => UpdateAvailable ? $"Auf {LatestInfo?.Version} aktualisieren" : $"{LatestInfo?.Version} installieren";
     public bool HasNotes => Notes.Length > 0;
     public bool HasStatus => Status.Length > 0;
 
+    partial void OnFlashingEnabledChanged(bool value) => Refresh();
     partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(ShowUpdateButton));
     partial void OnNotesChanged(string value) => OnPropertyChanged(nameof(HasNotes));
     partial void OnStatusChanged(string value) => OnPropertyChanged(nameof(HasStatus));
@@ -48,6 +52,7 @@ public partial class FirmwareCard(FirmwareTarget target, string title, bool canF
     {
         UpdateAvailable = LatestInfo != null && InstalledNumber is { } n && FirmwareVersion.ToNumber(LatestInfo.Version) > n;
         OnPropertyChanged(nameof(ShowUpdateButton));
+        OnPropertyChanged(nameof(ShowExperimentalHint));
         OnPropertyChanged(nameof(UpdateText));
     }
 }
@@ -79,6 +84,24 @@ public partial class FirmwareViewModel : ObservableObject
     [ObservableProperty] private bool _checking;
     [ObservableProperty] private string _lastCheck = "noch nie gesucht";
     [ObservableProperty] private bool _flashing;
+    /// <summary>Setting: offer to write controller firmware (off by default, stored in settings.json).</summary>
+    [ObservableProperty] private bool _experimentalFlashing;
+    [ObservableProperty] private string _settingsError = "";
+
+    partial void OnExperimentalFlashingChanged(bool value)
+    {
+        foreach (var c in Cards) c.FlashingEnabled = value;
+        try
+        {
+            var s = AppSettings.Load();
+            if (s.ExperimentalFlashing != value) (s with { ExperimentalFlashing = value }).Save();
+            SettingsError = "";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            SettingsError = "Einstellung gilt nur bis zum Beenden – Speichern fehlgeschlagen: " + e.Message;
+        }
+    }
 
     private readonly AppUpdateCheck _appCheck;
     [ObservableProperty] private bool _appUpdateAvailable;
@@ -93,6 +116,7 @@ public partial class FirmwareViewModel : ObservableObject
     {
         _appCheck = appCheck ?? AppUpdateCheck.Default();
         ApplyApp(_appCheck.Cached);
+        ExperimentalFlashing = AppSettings.Load().ExperimentalFlashing;
         _check = check ?? new UpdateCheck(new FirmwareServer(), UpdateCheck.DefaultCachePath);
         Apply(_check.Cached(), _check.LastChecked);
     }
@@ -190,7 +214,7 @@ public partial class FirmwareViewModel : ObservableObject
     [RelayCommand]
     private async Task UpdateAsync(FirmwareCard? card)
     {
-        if (card?.LatestInfo is not { } info || Flashing) return;
+        if (card?.LatestInfo is not { } info || Flashing || !ExperimentalFlashing) return;
         if (Confirm != null && !await Confirm($"{card.Title}: Firmware {info.Version} einspielen?",
                 card.HowTo + "\n\nDie Datei wird vom 8BitDo-Server geladen und geprüft. Während des Updates das Kabel nicht ziehen.",
                 "Aktualisieren")) return;

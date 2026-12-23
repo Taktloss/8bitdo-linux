@@ -14,7 +14,7 @@
                 <StackPanel Spacing="4">
                     <TextBlock Classes="h2" Text="Firmware &amp; Updates"/>
                     <TextBlock Classes="dim small" TextWrapping="Wrap"
-                               Text="Neue Versionen werden automatisch einmal am Tag gesucht. Aktualisiert wird nur nach deiner Bestätigung."/>
+                               Text="Neue Versionen werden automatisch einmal am Tag gesucht. Installiert wird nichts von selbst."/>
                 </StackPanel>
             </DockPanel>
             <Border Classes="card" Padding="16,14">
@@ -68,12 +68,25 @@
                                             Command="{Binding $parent[UserControl].((vm:FirmwareViewModel)DataContext).CancelWaitCommand}"/>
                                     <TextBlock Classes="faint small" VerticalAlignment="Center" IsVisible="{Binding !CanFlash}"
                                                Text="Nur Anzeige – Update über das 8BitDo-Tool"/>
+                                    <TextBlock Classes="faint small" VerticalAlignment="Center" IsVisible="{Binding ShowExperimentalHint}"
+                                               Text="Einspielen mit dem 8BitDo-Tool oder unten unter „Experimentell“ einschalten"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <Border Classes="card" Padding="16,14">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Experimentell" FontSize="16" FontWeight="SemiBold"/>
+                    <CheckBox IsChecked="{Binding ExperimentalFlashing}" IsEnabled="{Binding !Flashing}"
+                              Content="Firmware auf Controller schreiben erlauben"/>
+                    <TextBlock Classes="dim small" TextWrapping="Wrap"
+                               Text="Nicht von 8BitDo unterstützt. Bricht das Schreiben ab, startet der Controller unter Umständen erst nach einer Reparatur wieder. Ausgeschaltet zeigt diese Seite nur Versionen an."/>
+                    <TextBlock Classes="small" Text="{Binding SettingsError}" TextWrapping="Wrap"
+                               IsVisible="{Binding SettingsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
