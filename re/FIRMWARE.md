@@ -63,8 +63,10 @@ Offset `0x1C + size1` noch einmal 0x1C Byte nach `DAT_10c5f350..` (Header 2).
 
 **Adapter**: 307 228 = 0x1C + 0x4B000. Es gibt nur Header 1 und danach `size1` Byte Image. Die DLL prüft
 beim Adapter **keine** PID im Header. Das Image enthält offenbar den kompletten Flash ab 0. Die ersten
-`A` Byte überspringt die DLL; `A` meldet das Gerät (siehe 4.2). 🟡 Den Header der Adapter-Datei habe ich
-nicht selbst gesehen.
+`A` Byte überspringt die DLL; `A` meldet das Gerät (siehe 4.2). 🟡
+Header von 1.04 (2026-12-23 gelesen ✅): `ver` = 0x68 (1.04), `addr` = `0x3000`, `size` = 0x4B000, `pid` = 0x600A, danach
+8 ASCII-Zeichen (`0319284K`, Bedeutung ❓) und 4 Nullbytes. `addr` ist sehr wahrscheinlich `A`: Bei Image-Offset 0x3000
+liegt ein auffällig anderer Block (Entropie 7,1 statt 7,9). 🟡
 
 ### 2.3 Lesen und Verschlüsselung ✅
 
@@ -239,6 +241,12 @@ sofort der Fehler-Callback.
    Dateidaten. Sie meldet Erfolg, wenn die Werte **ungleich** sind. Die eigentliche Prüfung macht also das Gerät,
    und die DLL wertet praktisch nur „Status 0“ aus.
 7. `Close_Hid`, `reset` (cmd 7). Erfolgs-Flag setzen.
+
+**Trockenlauf (2026-12-23):** `Pro3AdapterFlasher` bildet diesen Ablauf nach, bisher nur gegen `SimulatedPro3Adapter`
+(`fw receiver DATEI`). Das zeigt nur, dass der Ablauf in sich stimmt, nicht dass ein echter Receiver ihn annimmt.
+Abweichungen vom Original: keine endlosen Wiederholungen, Boot-PID und `A`/`B` werden vor dem ersten Löschen geprüft.
+Zusätzlich muss `A` zur Adresse im Dateikopf passen (1.04: 0x3000). `B` = 0x1000 im Simulator ist eine Annahme.
+Mit der echten Datei 1.04 läuft der Trockenlauf durch. Geschrieben wurde am Gerät noch nichts.
 
 ---
 
