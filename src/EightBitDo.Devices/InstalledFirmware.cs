@@ -15,6 +15,9 @@ public static class InstalledFirmware
     /// <summary>Last version read from the Ultimate in config mode (as a gamepad it cannot be asked).</summary>
     static string? LastUltimate;
 
+    /// <summary>After an update the remembered Ultimate version is out of date.</summary>
+    public static void ForgetUltimate() => LastUltimate = null;
+
     public static IReadOnlyList<InstalledDevice> Read()
     {
         var list = new List<InstalledDevice>();

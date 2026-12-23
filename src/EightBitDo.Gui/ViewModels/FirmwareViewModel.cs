@@ -30,6 +30,14 @@ public partial class FirmwareCard(FirmwareTarget target, string title, bool canF
     public FirmwareInfo? LatestInfo { get; set; }
     /// <summary>Version flashed in this session (the Ultimate cannot report its version in normal mode).</summary>
     public string? JustInstalled { get; set; }
+    /// <summary>Result of the last update in this session; the user may report it (nothing is sent automatically).</summary>
+    [ObservableProperty] private FlashReport? _report;
+    public bool HasReport => Report != null;
+    partial void OnReportChanged(FlashReport? value)
+    {
+        if (value != null) Status = value.Summary;
+        OnPropertyChanged(nameof(HasReport));
+    }
     public int? InstalledNumber { get; set; }
 
     public bool ShowUpdateButton => FlashingEnabled && CanFlash && LatestInfo != null && !IsBusy && !UpToDateUltimate;
@@ -153,12 +161,7 @@ public partial class FirmwareViewModel : ObservableObject
     {
         if (Flashing) return;
         // the config interfaces are shared with save/read, live test and recording: one user at a time
-        var found = await Task.Run(() =>
-        {
-            if (!MacroRecording.DeviceGate.Wait(TimeSpan.FromSeconds(15))) return [];
-            try { return InstalledFirmware.Read(); }
-            finally { MacroRecording.DeviceGate.Release(); }
-        });
+        var found = await Task.Run(ReadInstalled);
         foreach (var c in Cards)
         {
             var d = found.FirstOrDefault(x => x.Target == c.Target);
@@ -167,8 +170,37 @@ public partial class FirmwareViewModel : ObservableObject
             c.Installed = d == null ? "nicht verbunden" : ver != null ? $"{ver} ({(d.Version != null ? d.Note : "eben installiert")})" : d.Note;
             c.InstalledNumber = ver is { } vv ? FirmwareVersion.ToNumber(vv) : null;
             c.Refresh();
+            // an Ultimate that came back as a gamepad can be confirmed as soon as its version is readable
+            if (c.Report is { Outcome: FlashOutcome.Restarted } r && d?.Version != null)
+            {
+                var (outcome, seen) = FlashReport.Evaluate(c.Target, r.Wanted, found);
+                c.Report = r with { Outcome = outcome, Seen = seen };
+            }
         }
         UpdateBadge();
+    }
+
+    private static IReadOnlyList<InstalledDevice> ReadInstalled()
+    {
+        if (!MacroRecording.DeviceGate.Wait(TimeSpan.FromSeconds(15))) return [];
+        try { return InstalledFirmware.Read(); }
+        finally { MacroRecording.DeviceGate.Release(); }
+    }
+
+    /// <summary>Waits up to 30 s for the restarted controller and compares its version (read-only).</summary>
+    private static async Task<(FlashOutcome Outcome, string? Seen)> VerifyAsync(FirmwareTarget target, string wanted)
+    {
+        (FlashOutcome Outcome, string? Seen) last = (FlashOutcome.NotSeen, null);
+        var end = DateTime.UtcNow.AddSeconds(30);
+        await Task.Delay(3000);
+        while (true)
+        {
+            var now = FlashReport.Evaluate(target, wanted, await Task.Run(ReadInstalled));
+            if (now.Outcome != FlashOutcome.NotSeen) last = now;
+            // "other version" may still be the old firmware just before the restart, so keep asking
+            if (now.Outcome is FlashOutcome.Confirmed or FlashOutcome.Restarted || DateTime.UtcNow >= end) return last;
+            await Task.Delay(1000);
+        }
     }
 
     private void Apply(IReadOnlyList<LatestFirmware> results, DateTimeOffset? at)
@@ -216,12 +248,16 @@ public partial class FirmwareViewModel : ObservableObject
     {
         if (card?.LatestInfo is not { } info || Flashing || !ExperimentalFlashing) return;
         if (Confirm != null && !await Confirm($"{card.Title}: Firmware {info.Version} einspielen?",
+                "Experimentell – auf eigene Gefahr. Geht dabei etwas schief, kann der Controller unbrauchbar werden.\n\n" +
                 card.HowTo + "\n\nDie Datei wird vom 8BitDo-Server geladen und geprüft. Während des Updates das Kabel nicht ziehen.",
                 "Aktualisieren")) return;
         if (BeforeFlash != null && !await BeforeFlash()) { card.Status = "Der Controller ist gerade in Benutzung – später erneut versuchen."; return; }
         Flashing = true;
         card.IsBusy = true;
         card.Progress = 0;
+        card.Report = null;
+        var before = card.InstalledNumber is { } num ? FirmwareVersion.FromNumber(num) : null;
+        bool writing = false;
         try
         {
             card.Status = "Lade Firmware …";
@@ -233,6 +269,8 @@ public partial class FirmwareViewModel : ObservableObject
             {
                 card.Status = "Suche Pro 3 am Kabel …";
                 var t = await Task.Run(() => Pro3Update.Prepare(fw));
+                before = FirmwareVersion.FromNumber((int)Math.Round(t.Before * 100));
+                writing = true;
                 var res = await Task.Run(() => Pro3Update.Run(t, fw, progress));
                 card.Status = $"✅ Fertig: {res.BlocksWritten} Blöcke geschrieben, {res.BlocksSkipped} unverändert. Der Controller startet neu.";
             }
@@ -247,7 +285,9 @@ public partial class FirmwareViewModel : ObservableObject
                 finally { card.IsWaiting = false; }
                 if (boot == null) { card.Status = "Kein Bootloader erschienen – abgebrochen, nichts geschrieben."; return; }
                 card.Status = "Bootloader gefunden, schreibe …";
+                writing = true;
                 await Task.Run(() => UltimateUpdate.Run(boot, fw, progress));
+                InstalledFirmware.ForgetUltimate();
                 card.Progress = 100;
                 card.Status = $"✅ Firmware {info.Version} eingespielt. Der Controller startet neu.";
                 card.JustInstalled = info.Version;
@@ -256,10 +296,16 @@ public partial class FirmwareViewModel : ObservableObject
                 card.Refresh();
                 UpdateBadge();
             }
+            writing = false;
+            card.Status += " Prüfe das Ergebnis …";
+            var (outcome, seen) = await VerifyAsync(card.Target, info.Version);
+            card.Report = new FlashReport(card.Target, before, info.Version, outcome, seen);
         }
         catch (Exception e)
         {
             card.Status = "❌ " + e.Message;
+            // errors before the first write changed nothing on the controller and are not worth a report
+            if (writing) card.Report = new FlashReport(card.Target, before, info.Version, FlashOutcome.Failed, Error: e.Message, Percent: card.Progress);
         }
         finally
         {

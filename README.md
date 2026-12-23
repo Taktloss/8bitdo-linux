@@ -125,6 +125,11 @@ Die Kommandozeile kann es auch für den Pro 3 (Gerät `pro3`) und seinen Receive
 
 **Firmware schreiben ist experimentell und standardmäßig aus.** In der Oberfläche schaltet man es unter
 „Firmware & Updates“ → „Experimentell“ ein (gilt dann auch für die Kommandozeile), einmalig geht es mit `--experimentell`.
+**Auf eigene Gefahr:** Geht beim Schreiben etwas schief, kann der Controller unbrauchbar werden.
+
+Nach dem Schreiben prüft die Oberfläche, ob der Controller wieder startet und die neue Version meldet. Über „Ergebnis
+melden …“ lässt sich das freiwillig als GitHub-Issue mitteilen: Es öffnet sich vorausgefüllt im Browser (Gerät, alte und neue
+Firmware, Ergebnis, Programmversion, ggf. Fehlermeldung), abgeschickt wird es nur von dir. Von selbst sendet das Programm nichts.
 
 Für `fw flash` muss der **Pro 3 per USB-Kabel** und **zusätzlich sein Receiver bzw. die Base** angesteckt sein:
 Mit Firmware 2.02 startet der Pro 3 am Kabel ohne Receiver alle paar Sekunden neu (auch mit dem offiziellen Tool
