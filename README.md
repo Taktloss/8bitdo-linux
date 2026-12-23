@@ -121,7 +121,15 @@ Die Kommandozeile kann es auch für den Pro 3 (Gerät `pro3`) und seinen Receive
 | `8bitdo-cli fw info DATEI` | Aufbau der .dat-Datei |
 | `8bitdo-cli fw simulate DATEI` | kompletter Ablauf gegen einen simulierten Pro 3, sendet nichts |
 | `8bitdo-cli fw verify DATEI` | nur lesend: Hauptfirmware am Gerät mit der Datei vergleichen |
-| `8bitdo-cli fw flash DATEI --apply` | Firmware auf den Pro 3 schreiben |
+| `8bitdo-cli fw flash DATEI --apply --experimentell` | Firmware auf den Pro 3 schreiben |
+
+**Firmware schreiben ist experimentell und standardmäßig aus.** In der Oberfläche schaltet man es unter
+„Firmware & Updates“ → „Experimentell“ ein (gilt dann auch für die Kommandozeile), einmalig geht es mit `--experimentell`.
+**Auf eigene Gefahr:** Geht beim Schreiben etwas schief, kann der Controller unbrauchbar werden.
+
+Nach dem Schreiben prüft die Oberfläche, ob der Controller wieder startet und die neue Version meldet. Über „Ergebnis
+melden …“ lässt sich das freiwillig als GitHub-Issue mitteilen: Es öffnet sich vorausgefüllt im Browser (Gerät, alte und neue
+Firmware, Ergebnis, Programmversion, ggf. Fehlermeldung), abgeschickt wird es nur von dir. Von selbst sendet das Programm nichts.
 
 Für `fw flash` muss der **Pro 3 per USB-Kabel** und **zusätzlich sein Receiver bzw. die Base** angesteckt sein:
 Mit Firmware 2.02 startet der Pro 3 am Kabel ohne Receiver alle paar Sekunden neu (auch mit dem offiziellen Tool
@@ -156,5 +164,5 @@ Die Python-Prototypen in `proto/` bleiben als Referenz- und Testwerkzeuge erhalt
   CLI: `8bitdo-cli ultimate` (lesen + sichern), `ultimate --bleiben` für `show`/`restore`, Ende mit `ultimate zurueck`.
   Makros gehen auf P1/P2 (bis 18 Schritte, ohne Wiederholung). Makros lassen sich auch aufnehmen: Dafür wird der Ultimate kurz als Gamepad freigegeben und danach wieder in den Einstellungsmodus geschaltet. Der Tastentest zeigt beim Ultimate „Was das Spiel sieht“; er gibt ihn dafür ebenfalls kurz als Gamepad frei und startet nicht automatisch. Hängt er im Einstellungsmodus: Kabel ab und wieder an.
 - Bootloader: Controller aus, **L1 + R1 + Start** (oder Select) halten und das USB-Kabel einstecken → `2dc8:3208` „8BitDo Boot“.
-- `8bitdo-cli fw list ultimate`, `fw download ultimate 1.11`, dann `fw ultimate DATEI` (Trockenlauf) und `fw ultimate DATEI --apply`.
+- `8bitdo-cli fw list ultimate`, `fw download ultimate 1.11`, dann `fw ultimate DATEI` (Trockenlauf) und `fw ultimate DATEI --apply --experimentell`.
 - Auch zur Rettung, wenn der Controller nur noch im Bootloader startet (z. B. nach einem abgebrochenen Update).

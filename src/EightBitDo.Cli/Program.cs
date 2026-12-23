@@ -34,7 +34,8 @@ const string Usage = """
       fw receiver DATEI         Trockenlauf für den Pro-3-Receiver: zeigt den Update-Ablauf an einem simulierten
                                 Receiver (sendet nichts; Schreiben ist noch nicht eingebaut)
       fw probe [DATEI]          nur lesend: Report-Pause + Prüfsumme von Block 0 am Pro 3 abfragen
-      fw flash DATEI --apply    Firmware auf den Pro 3 schreiben (Pad per USB-Kabel + Receiver angesteckt, sichert vorher die Config)
+      fw flash DATEI --apply --experimentell
+                                Firmware auf den Pro 3 schreiben (Pad per USB-Kabel + Receiver angesteckt, sichert vorher die Config)
       fw bootprobe [SEKUNDEN]   nur lesend: wartet auf den Bootloader (L1+R1+Start beim Einstecken), zeigt
                                 Kennung und Deskriptor und fragt die Ziel-PID ab
 
@@ -44,6 +45,7 @@ const string Usage = """
 
 var a = args.ToList();
 bool apply = a.Remove("--apply");
+bool experimental = a.Remove("--experimentell");
 var parts = Pro3Parts.All;
 int ti = a.IndexOf("--teile");
 if (ti >= 0 && ti + 1 < a.Count) { parts = Pro3ProfileJson.ParseParts(a[ti + 1]); a.RemoveRange(ti, 2); }
@@ -175,6 +177,9 @@ try
             return 0;
         }
         case "fw":
+            if (apply && !experimental && a.ElementAtOrDefault(1) is ("flash" or "ultimate") && !EightBitDo.Devices.AppSettings.Load().ExperimentalFlashing)
+                throw new InvalidOperationException("Firmware schreiben ist experimentell und ausgeschaltet. Zum Erlauben --experimentell anhängen " +
+                                                    "oder in der Oberfläche unter „Firmware & Updates“ einschalten. Es wurde nichts geschrieben.");
             return Fw(a.Skip(1).ToList(), apply);
         case "gamepad":
         {

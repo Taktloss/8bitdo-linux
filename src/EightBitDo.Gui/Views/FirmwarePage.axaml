@@ -14,9 +14,19 @@
                 <StackPanel Spacing="4">
                     <TextBlock Classes="h2" Text="Firmware &amp; Updates"/>
                     <TextBlock Classes="dim small" TextWrapping="Wrap"
-                               Text="Neue Versionen werden automatisch einmal am Tag gesucht. Aktualisiert wird nur nach deiner Bestätigung."/>
+                               Text="Neue Versionen werden automatisch einmal am Tag gesucht. Installiert wird nichts von selbst."/>
                 </StackPanel>
             </DockPanel>
+            <Border Classes="card" Padding="16,14">
+                <StackPanel Spacing="6">
+                    <CheckBox IsChecked="{Binding ExperimentalFlashing}" IsEnabled="{Binding !Flashing}"
+                              Content="Experimentell: Firmware auf Controller schreiben erlauben"/>
+                    <TextBlock Classes="small" TextWrapping="Wrap" Foreground="#f0b429"
+                               Text="⚠ Auf eigene Gefahr. Das ist kein offizielles 8BitDo-Werkzeug. Geht beim Schreiben etwas schief, kann der Controller unbrauchbar werden."/>
+                    <TextBlock Classes="small" Text="{Binding SettingsError}" TextWrapping="Wrap"
+                               IsVisible="{Binding SettingsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+            </Border>
             <Border Classes="card" Padding="16,14">
                 <StackPanel Spacing="8">
                     <DockPanel>
@@ -60,6 +70,12 @@
                                 <TextBlock Classes="faint small" Text="{Binding Notes}" TextWrapping="Wrap" IsVisible="{Binding HasNotes}" MaxHeight="90"/>
                                 <ProgressBar Value="{Binding Progress}" Maximum="100" IsVisible="{Binding IsBusy}" Height="6"/>
                                 <TextBlock Classes="small" Text="{Binding Status}" TextWrapping="Wrap" IsVisible="{Binding HasStatus}"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasReport}">
+                                    <Button Content="Ergebnis melden …" Click="ReportResult"
+                                            ToolTip.Tip="Öffnet ein vorausgefülltes GitHub-Issue im Browser. Du siehst alles vorher und schickst es selbst ab."/>
+                                    <TextBlock Classes="faint small" VerticalAlignment="Center" TextWrapping="Wrap"
+                                               Text="Freiwillig und öffentlich auf GitHub. Von selbst wird nichts gesendet."/>
+                                </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button Classes="accent" IsVisible="{Binding ShowUpdateButton}" Content="{Binding UpdateText}"
                                             Command="{Binding $parent[UserControl].((vm:FirmwareViewModel)DataContext).UpdateCommand}"
@@ -68,6 +84,8 @@
                                             Command="{Binding $parent[UserControl].((vm:FirmwareViewModel)DataContext).CancelWaitCommand}"/>
                                     <TextBlock Classes="faint small" VerticalAlignment="Center" IsVisible="{Binding !CanFlash}"
                                                Text="Nur Anzeige – Update über das 8BitDo-Tool"/>
+                                    <TextBlock Classes="faint small" VerticalAlignment="Center" IsVisible="{Binding ShowExperimentalHint}"
+                                               Text="Einspielen mit dem 8BitDo-Tool oder oben „Experimentell“ einschalten"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
