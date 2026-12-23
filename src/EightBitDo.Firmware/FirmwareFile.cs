@@ -41,8 +41,8 @@ public sealed class FirmwareFile
     /// <summary>Pro 3: image 2 (0x6009, main firmware). Adapter: the only image.</summary>
     public FirmwareImage Main => Target == FirmwareTarget.Pro3 ? Images[1] : Images[0];
 
-    /// <summary>Version as the server shows it, e.g. 0xCA → "2.02" (only the Pro 3 main header carries it).</summary>
-    public string? VersionText => Target == FirmwareTarget.Pro3 ? $"{Main.Version / 100}.{Main.Version % 100:00}" : null;
+    /// <summary>Version as the server shows it, e.g. 0xCA → "2.02" (Pro 3 main header and receiver).</summary>
+    public string? VersionText => Target is FirmwareTarget.Pro3 or FirmwareTarget.Pro3Adapter ? $"{Main.Version / 100}.{Main.Version % 100:00}" : null;
 
     private FirmwareFile(FirmwareTarget target, IReadOnlyList<FirmwareImage> images, int length)
     {
@@ -53,7 +53,8 @@ public sealed class FirmwareFile
 
     public static FirmwareFile Parse(byte[] file, FirmwareTarget target)
     {
-        var first = ReadImage(file, 0, "Header 1");
+        // the receiver file carries 8 ASCII characters of unknown meaning at 0x10 (1.04: "0319284K")
+        var first = ReadImage(file, 0, "Header 1", reservedFrom: target == FirmwareTarget.Pro3Adapter ? 24 : 16);
         switch (target)
         {
             case FirmwareTarget.Pro3:
@@ -81,6 +82,8 @@ public sealed class FirmwareFile
             }
             case FirmwareTarget.Pro3Adapter:
             {
+                if (first.Pid != PidPro3Adapter)
+                    throw new InvalidDataException($"Header: PID 0x{first.Pid:X4}, erwartet 0x{PidPro3Adapter:X4} – keine Receiver-Firmware");
                 int expected = FirmwareImage.HeaderSize + first.Size;
                 if (expected != file.Length)
                     throw new InvalidDataException($"Dateigröße {file.Length} passt nicht zum Header ({expected})");
@@ -91,7 +94,7 @@ public sealed class FirmwareFile
         }
     }
 
-    private static FirmwareImage ReadImage(byte[] file, int offset, string what)
+    private static FirmwareImage ReadImage(byte[] file, int offset, string what, int reservedFrom = 16)
     {
         if (offset + FirmwareImage.HeaderSize > file.Length)
             throw new InvalidDataException($"{what} fehlt – Datei zu kurz");
@@ -100,7 +103,7 @@ public sealed class FirmwareFile
         uint addr = BinaryPrimitives.ReadUInt32LittleEndian(h[4..]);
         uint size = BinaryPrimitives.ReadUInt32LittleEndian(h[8..]);
         uint pid = BinaryPrimitives.ReadUInt32LittleEndian(h[12..]);
-        for (int i = 16; i < FirmwareImage.HeaderSize; i++)
+        for (int i = reservedFrom; i < FirmwareImage.HeaderSize; i++)
             if (h[i] != 0) throw new InvalidDataException($"{what}: reservierte Bytes nicht 0");
         int data = offset + FirmwareImage.HeaderSize;
         if (size == 0 || size > 0x400000 || data + (long)size > file.Length)

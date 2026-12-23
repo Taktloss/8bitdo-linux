@@ -5,12 +5,12 @@ namespace EightBitDo.Firmware;
 /// <summary>
 /// A simulated Pro 3 receiver bootloader for dry runs and tests. It models what re/FIRMWARE.md §4.2 says and nothing
 /// more: agreement with it shows that our sequence is consistent, not that a real receiver accepts it.
-/// The default app start and erase block are assumptions; a real device reports its own.
+/// The default app start is the address in the 1.04 file header, the erase block a guess; a real device reports its own.
 /// </summary>
 public sealed class SimulatedPro3Adapter(uint appStart = SimulatedPro3Adapter.AssumedAppStart,
     uint eraseBlock = SimulatedPro3Adapter.AssumedEraseBlock, ushort bootPid = FirmwareFile.PidPro3Adapter) : IBootLink
 {
-    public const uint AssumedAppStart = 0x4000, AssumedEraseBlock = 0x1000;
+    public const uint AssumedAppStart = 0x3000, AssumedEraseBlock = 0x1000;
     /// <summary>Flash size (assumed); relative addresses beyond it are refused.</summary>
     public const uint FlashSize = 0x80000;
 

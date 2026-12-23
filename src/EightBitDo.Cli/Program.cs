@@ -211,7 +211,12 @@ try
             return cmd is "help" or "-h" or "--help" ? 0 : 1;
     }
 }
-catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException or FormatException
+catch (Exception e) when (e is TaskCanceledException or HttpRequestException)
+{
+    Console.Error.WriteLine("Fehler: Der 8BitDo-Server ist nicht erreichbar oder antwortet nicht – später noch einmal versuchen.");
+    return 2;
+}
+catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or FormatException
                                or InvalidOperationException or HttpRequestException
                                or System.Text.Json.JsonException)
 {
@@ -285,13 +290,13 @@ static int Fw(List<string> a, bool apply)
             // dry run only: never opens a device. Flashing the receiver is not verified on hardware (re/FIRMWARE.md §4.2)
             if (apply) throw new InvalidOperationException("Den Receiver zu beschreiben ist noch nicht eingebaut – nur der Trockenlauf ohne --apply");
             var fw = FirmwareFile.Parse(File.ReadAllBytes(a.ElementAtOrDefault(1) ?? throw new ArgumentException("fw receiver DATEI")), FirmwareTarget.Pro3Adapter);
-            Console.WriteLine($"Datei: Pro-3-Receiver, PID 0x{fw.Main.Pid:X4}, ver 0x{fw.Main.Version:X}, addr 0x{fw.Main.Address:X8}, {fw.Main.Size} Byte");
+            Console.WriteLine($"Datei: Pro-3-Receiver {fw.VersionText}, PID 0x{fw.Main.Pid:X4}, ver 0x{fw.Main.Version:X}, addr 0x{fw.Main.Address:X8}, {fw.Main.Size} Byte");
             Console.WriteLine("Trockenlauf am simulierten Receiver – es wird nichts gesendet.");
-            Console.WriteLine($"Angenommen: App ab 0x{SimulatedPro3Adapter.AssumedAppStart:X}, Löschblock 0x{SimulatedPro3Adapter.AssumedEraseBlock:X} (die echten Werte nennt erst der Bootloader).");
-            var dev = new SimulatedPro3Adapter();
+            Console.WriteLine($"Angenommen: App ab 0x{fw.Main.Address:X} (aus der Datei), Löschblock 0x{SimulatedPro3Adapter.AssumedEraseBlock:X} (die echten Werte nennt erst der Bootloader).");
+            var dev = new SimulatedPro3Adapter(fw.Main.Address);
             var res = new Pro3AdapterFlasher(dev, fw, null, m => Console.WriteLine("  " + m)).Run();
             var counts = dev.Requests.GroupBy(r => BootCmd.Name(r.Cmd)).Select(g => $"{g.Key} {g.Count()}");
-            var app = fw.Main.Data.AsSpan((int)SimulatedPro3Adapter.AssumedAppStart);
+            var app = fw.Main.Data.AsSpan((int)fw.Main.Address);
             bool ok = dev.ReadBack(app.Length).AsSpan().SequenceEqual(app);
             Console.WriteLine($"{res.Packets} Pakete ({string.Join(", ", counts)}) – Speicher danach {(ok ? "identisch mit der Datei ✅" : "FALSCH ❌")}");
             return ok ? 0 : 1;

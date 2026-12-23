@@ -42,6 +42,9 @@ public sealed class Pro3AdapterFlasher(IBootLink link, FirmwareFile fw, Action<F
 
         var geo = ReadGeometry();
         if (geo.Problem(img.Length) is { } why) throw new InvalidDataException($"{why} – nichts geschrieben");
+        // the file header names the app start too (1.04: 0x3000); a mismatch means one of our assumptions is wrong
+        if (geo.AppStart != fw.Main.Address)
+            throw new InvalidDataException($"App-Beginn laut Gerät 0x{geo.AppStart:X}, laut Datei 0x{fw.Main.Address:X} – nichts geschrieben");
         var app = img.AsSpan((int)geo.AppStart).ToArray();
         log?.Invoke($"App ab 0x{geo.AppStart:X}, Löschblock 0x{geo.EraseBlock:X}, zu schreiben {app.Length} Byte");
 
