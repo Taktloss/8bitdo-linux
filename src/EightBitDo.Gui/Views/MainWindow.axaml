@@ -186,6 +186,7 @@
             </Border>
 
             <!-- empty state until the controller has been read -->
+            <Panel>
             <Panel IsVisible="{Binding !Loaded}">
             <!-- other controllers: display only -->
             <ScrollViewer IsVisible="{Binding HasOtherPad}">
@@ -197,6 +198,8 @@
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Classes="primary" Click="OnReportPad" VerticalContentAlignment="Center" Content="Ergebnis melden …"
                                 ToolTip.Tip="Öffnet ein vorausgefülltes GitHub-Formular im Browser. Gesendet wird es erst, wenn du es dort abschickst."/>
+                        <Button Click="OnDiagnose" Content="Diagnose-Datei …"
+                                ToolTip.Tip="Liest alles, was beim Einbauen hilft, in eine Datei zum Anhängen an die Meldung"/>
                         <Button Command="{Binding SaveOtherPadCommand}" Content="Sichern"
                                 ToolTip.Tip="Speichert die gelesenen Einstellungen als Datei auf diesem Rechner"/>
                     </StackPanel>
@@ -232,6 +235,10 @@
                         <TextBlock Text="Vom Controller lesen" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                <TextBlock Classes="dim small" Margin="0,20,0,0" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"
+                           Text="Anderer 8BitDo-Controller, der hier nicht erkannt wird?"/>
+                <Button Click="OnDiagnose" HorizontalAlignment="Center" Content="Diagnose-Datei erstellen …"
+                        ToolTip.Tip="Liest nur. Die Datei kannst du über GitHub einschicken, damit der Controller eingebaut werden kann."/>
             </StackPanel>
             </Panel>
 
@@ -269,6 +276,7 @@
                     <views:ExtrasPage IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsExtras}"/>
                 </Panel>
             </DockPanel>
+            </Panel>
             </Panel>
         </DockPanel>
 

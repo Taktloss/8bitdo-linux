@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
+using EightBitDo.Devices;
 using EightBitDo.Devices.Pro3;
 using EightBitDo.Gui.ViewModels;
 
@@ -28,6 +29,33 @@ public partial class MainWindow : Window
     private async void OnReportPad(object? sender, RoutedEventArgs e)
     {
         if (Vm.OtherPad is { } pad) await Launcher.LaunchUriAsync(new Uri(pad.IssueUrl()));
+    }
+
+    /// <summary>Collect → save where the user wants → open the GitHub form. The user attaches the file; nothing is uploaded here.</summary>
+    private async void OnDiagnose(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (Vm.Busy || !await Confirm("Diagnose-Datei erstellen",
+                    "Damit hilfst du, weitere 8BitDo-Controller zu unterstützen. Das Programm liest nur und schreibt nichts auf den Controller.\n\n" +
+                    Diagnostics.Contents + "\n\nDanach öffnet sich ein GitHub-Formular im Browser. Zieh die Datei dort hinein und schick es ab.", "Erstellen")) return;
+            if (await Vm.CollectDiagnosticsAsync() is not { } diag) return;
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Diagnose-Datei speichern", SuggestedFileName = Diagnostics.FileName,
+                FileTypeChoices = [new FilePickerFileType("Diagnose (JSON)") { Patterns = ["*.json"] }], DefaultExtension = "json",
+            });
+            if (file == null) return;
+            await using (var s = await file.OpenWriteAsync())
+            await using (var w = new StreamWriter(s))
+                await w.WriteAsync(diag.ToJson());
+            Vm.Status = $"Gespeichert: {file.Name} – jetzt im Browser in das Formular ziehen";
+            await Launcher.LaunchUriAsync(new Uri(diag.IssueUrl()));
+        }
+        catch (Exception ex)
+        {
+            Vm.Status = "Diagnose fehlgeschlagen: " + ex.Message;
+        }
     }
 
     /// <summary>Menu items carry their profile in Tag; select it so the actions act on that slot.</summary>

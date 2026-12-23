@@ -86,4 +86,16 @@ public partial class MainWindowViewModel
         try { Status = $"Gesichert: {OtherPad!.Save()}"; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Status = "Fehler: " + e.Message; }
     }
+
+    /// <summary>Reads everything the diagnostic file needs; null when it failed (reason in the status bar).</summary>
+    public async Task<Diagnostics?> CollectDiagnosticsAsync()
+    {
+        Diagnostics? result = null;
+        await RunAsync("Sammle Diagnose-Daten (nur lesen) …", () => Diagnostics.Collect(), d =>
+        {
+            result = d;
+            return d.Devices.Count == 0 ? "Kein 8BitDo-Gerät gefunden – Controller anschließen und einschalten" : "Diagnose-Daten gelesen";
+        });
+        return result is { Devices.Count: > 0 } ? result : null;
+    }
 }

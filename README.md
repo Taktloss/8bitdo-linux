@@ -167,6 +167,18 @@ Programm bei ihnen jeden Schreibbefehl. Wer so einen Controller hat: über **„
 - **Pro 2** fehlt noch: Es gibt mehrere Varianten mit anderem Protokollrahmen, und die Angaben zur Speichergröße widersprechen sich.
 - **SF30 Pro / SN30 Pro** kennt auch die Windows-Software nicht als einstellbares Gerät (nur den SN30 Pro+).
 
+### Diagnose-Datei für andere Controller
+
+Dein 8BitDo-Controller wird nicht oder falsch erkannt? Mit einer Diagnose-Datei hilfst du beim Einbauen:
+
+1. Controller anschließen und einschalten. Am besten vorher in der 8BitDo-Software Profil 1 anlegen, mit einem Namen und ein, zwei umgelegten Tasten.
+2. In der Oberfläche **„Diagnose-Datei erstellen …“** (Startseite ohne erkannten Controller) oder `8bitdo-cli diagnose`.
+3. Es öffnet sich ein GitHub-Formular. Datei hineinziehen, Fragen beantworten, abschicken.
+
+Das Programm liest dabei nur und lädt selbst nichts hoch. In der Datei stehen Gerätekennungen und die gelesenen Einstellungen, auch Profil- und
+Makronamen, aber keine Seriennummern, Benutzernamen oder Pfade. GitHub-Meldungen sind öffentlich.
+Auswerten: `8bitdo-cli diagnose zeigen DATEI`.
+
 ### Ultimate Bluetooth Controller
 
 - Einstellen: Controller per **USB-Kabel** anschließen, in der Oberfläche **„Ultimate einstellen“** (er rüttelt kurz und

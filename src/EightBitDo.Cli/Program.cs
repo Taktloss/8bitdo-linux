@@ -14,6 +14,8 @@ const string Usage = """
       ultimate [--bleiben]      Ultimate BT am Kabel: Einstellungsmodus, lesen + sichern (ultimate zurueck beendet)
       pad [DATEI] [--demo]      Ultimate 2 und Arcade-Controller: nur lesen, anzeigen und sichern (ungetestet;
                                 --demo zeigt Beispieldaten ohne Controller)
+      diagnose [DATEI.json]     Diagnose-Datei für noch nicht unterstützte Controller erstellen (nur lesend, sendet nichts ab)
+      diagnose zeigen DATEI     so eine Datei auswerten
       export N [DATEI.json] [--teile LISTE]
                             Profil N (1–3) als JSON ausgeben; LISTE z. B. makros,sticks
                             (name, belegung, sticks, trigger, vibration, spezial, makros; Standard: alles)
@@ -105,6 +107,22 @@ try
                 }
                 else Console.WriteLine("Bleibt im Einstellungsmodus (show/profile/restore gehen jetzt) – Ende mit: ultimate zurueck");
             }
+            return 0;
+        }
+        case "diagnose":
+        {
+            if (a.Count > 2 && a[1] == "zeigen")
+            {
+                foreach (var line in Diagnostics.FromJson(File.ReadAllText(a[2])).Analyse()) Console.WriteLine(line);
+                return 0;
+            }
+            var diag = Diagnostics.Collect();
+            string file = a.Count > 1 ? a[1] : Diagnostics.FileName;
+            File.WriteAllText(file, diag.ToJson());
+            foreach (var d in diag.Devices)
+                Console.WriteLine($"{d.Usb} {d.Name}: {(d.Error ?? (d.Reads.Count > 0 ? $"{d.Reads.Sum(r => r.Data.Length / 2)} Byte gelesen" : d.Version != null ? "Version gelesen" : d.Framing))}");
+            Console.WriteLine($"Gespeichert: {Path.GetFullPath(file)}\n{Diagnostics.Contents}");
+            Console.WriteLine($"Zum Einschicken dieses Formular öffnen und die Datei hineinziehen:\n{diag.IssueUrl()}");
             return 0;
         }
         case "pad":
