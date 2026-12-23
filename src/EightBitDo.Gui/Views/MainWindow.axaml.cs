@@ -25,6 +25,11 @@ public partial class MainWindow : Window
 
     private MainWindowViewModel Vm => (MainWindowViewModel)DataContext!;
 
+    private async void OnReportPad(object? sender, RoutedEventArgs e)
+    {
+        if (Vm.OtherPad is { } pad) await Launcher.LaunchUriAsync(new Uri(pad.IssueUrl()));
+    }
+
     /// <summary>Menu items carry their profile in Tag; select it so the actions act on that slot.</summary>
     private ProfileEditorViewModel? Target(object? sender)
     {

@@ -65,9 +65,9 @@
                                 <TextBlock Text="{Binding DeviceTitle}" FontWeight="SemiBold" FontSize="14"
                                            TextTrimming="CharacterEllipsis"/>
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <Ellipse Classes="dot" Classes.on="{Binding HasDevice}"/>
-                                    <TextBlock Classes="dim small" Text="Verbunden" IsVisible="{Binding HasDevice}"/>
-                                    <TextBlock Classes="dim small" Text="Nicht verbunden" IsVisible="{Binding !HasDevice}"/>
+                                    <Ellipse Classes="dot" Classes.on="{Binding IsConnected}"/>
+                                    <TextBlock Classes="dim small" Text="Verbunden" IsVisible="{Binding IsConnected}"/>
+                                    <TextBlock Classes="dim small" Text="Nicht verbunden" IsVisible="{Binding !IsConnected}"/>
                                 </StackPanel>
                             </StackPanel>
                         </Grid>
@@ -186,7 +186,35 @@
             </Border>
 
             <!-- empty state until the controller has been read -->
-            <StackPanel IsVisible="{Binding !Loaded}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" MaxWidth="380">
+            <Panel IsVisible="{Binding !Loaded}">
+            <!-- other controllers: display only -->
+            <ScrollViewer IsVisible="{Binding HasOtherPad}">
+                <StackPanel Margin="24,20" Spacing="12" MaxWidth="760">
+                    <TextBlock Classes="h1" Text="{Binding OtherPadTitle}"/>
+                    <TextBlock Classes="dim" Text="{Binding OtherPadInfo}" TextWrapping="Wrap"/>
+                    <TextBlock TextWrapping="Wrap"
+                               Text="Nur Anzeige: Dieser Controller wurde noch nie mit diesem Programm getestet. Es wird nichts auf ihn geschrieben. Vergleiche die Werte mit der 8BitDo-Software und melde, ob sie stimmen."/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="primary" Click="OnReportPad" VerticalContentAlignment="Center" Content="Ergebnis melden …"
+                                ToolTip.Tip="Öffnet ein vorausgefülltes GitHub-Formular im Browser. Gesendet wird es erst, wenn du es dort abschickst."/>
+                        <Button Command="{Binding SaveOtherPadCommand}" Content="Sichern"
+                                ToolTip.Tip="Speichert die gelesenen Einstellungen als Datei auf diesem Rechner"/>
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding OtherPadProfiles}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PadProfileText">
+                                <Border Classes="card" Padding="16" Margin="0,0,0,10">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14"/>
+                                        <TextBlock Classes="dim" Text="{Binding Lines}" TextWrapping="Wrap" LineHeight="22"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+            <StackPanel IsVisible="{Binding !HasOtherPad}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" MaxWidth="380">
                 <Border Width="84" Height="84" CornerRadius="42" Background="{StaticResource PanelBrush}"
                         BorderBrush="{StaticResource LineBrush}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,8">
                     <Path Classes="ico" Data="{StaticResource IcoMapping}" Stroke="{StaticResource DimBrush}" StrokeThickness="1.4"
@@ -205,6 +233,7 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
+            </Panel>
 
             <Panel IsVisible="{Binding Loaded}">
             <DockPanel DataContext="{Binding SelectedProfile}" x:DataType="vm:ProfileEditorViewModel">

@@ -531,3 +531,18 @@ Aufgenommen wird damit, was der Controller nach der Belegung des aktiven Profils
 **Trigger und Vibration (2026-12-13) ✅:** gleiche Felder wie beim Pro 3 und am Kabel wirksam. Gemessen:
 linker Trigger 0–50 % meldet halb gedrückt schon fast Vollausschlag (Werte nur in 2er-Schritten, also
 hochskaliert). Vibration links 1/5 gegen rechts 5/5 deutlich schwächer gespürt.
+
+## Weitere Controller (aus der Windows-Software, 2026-12-23) ❓ ungetestet
+
+Erkennung hinter einem Empfänger (`2dc8:310B`, von mehreren Pads geteilt): Antwort auf den Versionsbefehl `0x0100`, Pad-PID bei data[4..5].
+Alle drei nutzen den Rahmen ohne Längenbyte. Bis zum Ende der Tastenbelegung (0x1F4) ist der Aufbau gleich wie beim Pro 3,
+ebenso die Reihenfolge der 22 Tasten-Plätze.
+
+| Pad | PID (Empfänger) | Größe | macro_fun | record_macro_fun | x_rumble | danach |
+|---|---|---|---|---|---|---|
+| Ultimate 2 Wireless | 0x6012 (0x6013) | 0x638 | – | 0x1F4 | 0x47C | Bewegung, Licht |
+| Ultimate 2 Bluetooth | 0x600F (0x6011) | 0xAD0 | 0x1F4 | 0x68C | 0x914 | Bewegung, Licht |
+| Arcade-Controller | 0x600B (0x600C) | 0x92C | 0x1F4 | 0x68C | 0x914 | – |
+
+Pro 2 offen: `readPro2` in der DLL liest 0x914 Byte, die C#-Struktur hat nur 0x674; dazu PIDs 0x6003/0x6006 mit verschiedenen Rahmen.
+SF30 Pro/SN30 Pro: nicht in der Geräteliste (`PID_SN30Pro` 0x207C gehört zu den Maus-Ansichten).

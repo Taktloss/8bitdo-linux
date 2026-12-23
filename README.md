@@ -157,6 +157,16 @@ Fehlende Felder bekommen Standardwerte. Sticks werden roh angegeben (0..128 = 0.
 
 Die Python-Prototypen in `proto/` bleiben als Referenz- und Testwerkzeuge erhalten.
 
+### Ultimate 2 und Arcade-Controller (nur Anzeige, ungetestet)
+
+Ultimate 2 Wireless, Ultimate 2 Bluetooth und der Arcade-Controller werden erkannt, ihre Profile angezeigt und auf Wunsch gesichert.
+Der Speicheraufbau stammt nur aus der Windows-Software und wurde **noch nie an einem echten Gerät geprüft**. Deshalb sperrt das
+Programm bei ihnen jeden Schreibbefehl. Wer so einen Controller hat: über **„Ergebnis melden …“** bitte sagen, ob die Werte stimmen.
+
+- CLI: `8bitdo-cli pad [DATEI]` (lesen, anzeigen, sichern), `pad --demo` zeigt Beispieldaten; Oberfläche: `EIGHTBITDO_DEMO_PAD=1 8bitdo-gui`.
+- **Pro 2** fehlt noch: Es gibt mehrere Varianten mit anderem Protokollrahmen, und die Angaben zur Speichergröße widersprechen sich.
+- **SF30 Pro / SN30 Pro** kennt auch die Windows-Software nicht als einstellbares Gerät (nur den SN30 Pro+).
+
 ### Ultimate Bluetooth Controller
 
 - Einstellen: Controller per **USB-Kabel** anschließen, in der Oberfläche **„Ultimate einstellen“** (er rüttelt kurz und

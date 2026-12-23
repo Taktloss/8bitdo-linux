@@ -12,6 +12,8 @@ const string Usage = """
       backup [DATEI]            Komplette Config sichern
       restore DATEI [--apply]   Config aus Dump zurückschreiben (ohne --apply nur Trockenlauf)
       ultimate [--bleiben]      Ultimate BT am Kabel: Einstellungsmodus, lesen + sichern (ultimate zurueck beendet)
+      pad [DATEI] [--demo]      Ultimate 2 und Arcade-Controller: nur lesen, anzeigen und sichern (ungetestet;
+                                --demo zeigt Beispieldaten ohne Controller)
       export N [DATEI.json] [--teile LISTE]
                             Profil N (1–3) als JSON ausgeben; LISTE z. B. makros,sticks
                             (name, belegung, sticks, trigger, vibration, spezial, makros; Standard: alles)
@@ -103,6 +105,33 @@ try
                 }
                 else Console.WriteLine("Bleibt im Einstellungsmodus (show/profile/restore gehen jetzt) – Ende mit: ultimate zurueck");
             }
+            return 0;
+        }
+        case "pad":
+        {
+            PadSnapshot? pad;
+            if (a.Remove("--demo")) pad = ReadOnlyPad.Demo();
+            else
+            {
+                var info = ReadOnlyPad.Candidates().FirstOrDefault()
+                           ?? throw new IOException("Kein passender Controller gefunden (Ultimate 2, Arcade-Controller)");
+                pad = ReadOnlyPad.Read(info);
+            }
+            if (pad == null) throw new IOException("Das Gerät meldet keinen bekannten Controller – ist er eingeschaltet?");
+            Console.WriteLine($"{pad.Model.Name}{(pad.Firmware is { } f ? $", Firmware {f:0.00}" : "")}{(pad.Simulated ? " – BEISPIELDATEN" : "")}");
+            Console.WriteLine("Nur Anzeige: auf echten Geräten noch nicht getestet, es wird nichts geschrieben.");
+            if (pad.Problems.Count > 0) Console.WriteLine($"⚠ Speicheraufbau passt nicht ({string.Join(", ", pad.Problems)}) – die Anzeige ist wahrscheinlich falsch.");
+            for (int i = 0; i < Pro3Layout.ProfileCount; i++)
+            {
+                Console.WriteLine($"Profil {i + 1}: {pad.Config.GetProfile(i)?.Name}");
+                foreach (var line in PadModel.Describe(pad.Config, i)) Console.WriteLine($"  {line}");
+            }
+            if (!pad.Simulated)
+            {
+                if (a.Count > 1) { File.WriteAllBytes(a[1], pad.Image); Console.WriteLine($"Gesichert: {a[1]}"); }
+                else Console.WriteLine($"Gesichert: {pad.Save()}");
+            }
+            Console.WriteLine($"Stimmt die Anzeige? Bitte melden (öffnet nur ein Formular):\n{pad.IssueUrl()}");
             return 0;
         }
         case "info":

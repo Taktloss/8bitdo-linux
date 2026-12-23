@@ -162,8 +162,10 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private void RefreshDevices()
     {
+        if (DemoPad) { ShowDemoPad(); return; }
         var found = Pro3Device.Find().ToList();
         UltimateWaiting = !found.Any(Pro3Device.IsUltimateCable) && UltimateSwitch.FindXInput() != null;
+        RefreshOtherPad(found.Count > 0 || UltimateWaiting);
         if (found.Select(d => d.DevicePath).SequenceEqual(Devices.Select(d => d.DevicePath))) return;
         Devices.Clear();
         foreach (var d in found) Devices.Add(d);
@@ -198,6 +200,7 @@ public partial class MainWindowViewModel : ViewModelBase
     partial void OnSelectedDeviceChanged(HidrawInfo? value)
     {
         OnPropertyChanged(nameof(HasDevice));
+        OnPropertyChanged(nameof(IsConnected));
         OnPropertyChanged(nameof(IsUltimate));
         OnPropertyChanged(nameof(CanMacros));
         OnPropertyChanged(nameof(ShowLiveSource));
