@@ -240,6 +240,11 @@ sofort der Fehler-Callback.
    und die DLL wertet praktisch nur „Status 0“ aus.
 7. `Close_Hid`, `reset` (cmd 7). Erfolgs-Flag setzen.
 
+**Trockenlauf (2026-12-23):** `Pro3AdapterFlasher` bildet diesen Ablauf nach, bisher nur gegen `SimulatedPro3Adapter`
+(`fw receiver DATEI`). Das zeigt nur, dass der Ablauf in sich stimmt, nicht dass ein echter Receiver ihn annimmt.
+Abweichungen vom Original: keine endlosen Wiederholungen, Boot-PID und `A`/`B` werden vor dem ersten Löschen geprüft.
+`A` = 0x4000 und `B` = 0x1000 im Simulator sind Annahmen. Geschrieben wurde am Gerät noch nichts.
+
 ---
 
 ## 5. Wartezeiten und Wiederholungen ✅

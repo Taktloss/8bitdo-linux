@@ -27,6 +27,8 @@ const string Usage = """
       fw download GERÄT [VER]   Datei laden (Standard: neueste) und prüfen
       fw info DATEI [GERÄT]     Aufbau einer .dat-Datei anzeigen
       fw simulate DATEI         kompletten Update-Ablauf gegen einen simulierten Pro 3 testen (sendet nichts)
+      fw receiver DATEI         Trockenlauf für den Pro-3-Receiver: zeigt den Update-Ablauf an einem simulierten
+                                Receiver (sendet nichts; Schreiben ist noch nicht eingebaut)
       fw probe [DATEI]          nur lesend: Report-Pause + Prüfsumme von Block 0 am Pro 3 abfragen
       fw flash DATEI --apply    Firmware auf den Pro 3 schreiben (Pad per USB-Kabel + Receiver angesteckt, sichert vorher die Config)
       fw bootprobe [SEKUNDEN]   nur lesend: wartet auf den Bootloader (L1+R1+Start beim Einstecken), zeigt
@@ -277,6 +279,22 @@ static int Fw(List<string> a, bool apply)
                                   $"Speicher danach {(ok ? "identisch mit der Datei ✅" : "FALSCH ❌")}");
             }
             return 0;
+        }
+        case "receiver":
+        {
+            // dry run only: never opens a device. Flashing the receiver is not verified on hardware (re/FIRMWARE.md §4.2)
+            if (apply) throw new InvalidOperationException("Den Receiver zu beschreiben ist noch nicht eingebaut – nur der Trockenlauf ohne --apply");
+            var fw = FirmwareFile.Parse(File.ReadAllBytes(a.ElementAtOrDefault(1) ?? throw new ArgumentException("fw receiver DATEI")), FirmwareTarget.Pro3Adapter);
+            Console.WriteLine($"Datei: Pro-3-Receiver, PID 0x{fw.Main.Pid:X4}, ver 0x{fw.Main.Version:X}, addr 0x{fw.Main.Address:X8}, {fw.Main.Size} Byte");
+            Console.WriteLine("Trockenlauf am simulierten Receiver – es wird nichts gesendet.");
+            Console.WriteLine($"Angenommen: App ab 0x{SimulatedPro3Adapter.AssumedAppStart:X}, Löschblock 0x{SimulatedPro3Adapter.AssumedEraseBlock:X} (die echten Werte nennt erst der Bootloader).");
+            var dev = new SimulatedPro3Adapter();
+            var res = new Pro3AdapterFlasher(dev, fw, null, m => Console.WriteLine("  " + m)).Run();
+            var counts = dev.Requests.GroupBy(r => BootCmd.Name(r.Cmd)).Select(g => $"{g.Key} {g.Count()}");
+            var app = fw.Main.Data.AsSpan((int)SimulatedPro3Adapter.AssumedAppStart);
+            bool ok = dev.ReadBack(app.Length).AsSpan().SequenceEqual(app);
+            Console.WriteLine($"{res.Packets} Pakete ({string.Join(", ", counts)}) – Speicher danach {(ok ? "identisch mit der Datei ✅" : "FALSCH ❌")}");
+            return ok ? 0 : 1;
         }
         case "probe":
         {
