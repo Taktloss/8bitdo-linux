@@ -45,11 +45,11 @@
                 <!-- firmware page toggle, bottom of the sidebar -->
                 <ToggleButton DockPanel.Dock="Bottom" Classes="quiet" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                               Margin="0,12,0,0" Padding="10,8" IsChecked="{Binding ShowFirmware}"
-                              ToolTip.Tip="Firmware-Versionen und Updates für Pro 3 und Ultimate">
+                              ToolTip.Tip="Firmware für Pro 3 und Ultimate, neue Versionen dieses Programms">
                     <DockPanel>
                         <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Fill="#f0b429" VerticalAlignment="Center"
                                  IsVisible="{Binding Firmware.HasUpdate}" ToolTip.Tip="Update verfügbar"/>
-                        <TextBlock Text="Firmware" FontWeight="SemiBold"/>
+                        <TextBlock Text="Firmware &amp; Updates" FontWeight="SemiBold"/>
                     </DockPanel>
                 </ToggleButton>
                 <!-- device -->

@@ -80,8 +80,19 @@ public partial class FirmwareViewModel : ObservableObject
     [ObservableProperty] private string _lastCheck = "noch nie gesucht";
     [ObservableProperty] private bool _flashing;
 
-    public FirmwareViewModel(UpdateCheck? check = null)
+    private readonly AppUpdateCheck _appCheck;
+    [ObservableProperty] private bool _appUpdateAvailable;
+    [ObservableProperty] private string _appStatus = "";
+    [ObservableProperty] private string _appNotes = "";
+    public string AppVersion => $"Installiert: {AppUpdateCheck.Current}";
+    public string AppHowTo => AppUpdateCheck.HowTo;
+    /// <summary>Release page of the newest version (checked to be in our repository).</summary>
+    public string AppUrl { get; private set; } = AppUpdateCheck.RepoUrl + "/releases";
+
+    public FirmwareViewModel(UpdateCheck? check = null, AppUpdateCheck? appCheck = null)
     {
+        _appCheck = appCheck ?? AppUpdateCheck.Default();
+        ApplyApp(_appCheck.Cached);
         _check = check ?? new UpdateCheck(new FirmwareServer(), UpdateCheck.DefaultCachePath);
         Apply(_check.Cached(), _check.LastChecked);
     }
@@ -89,6 +100,7 @@ public partial class FirmwareViewModel : ObservableObject
     /// <summary>On start: search if due (max once a day), otherwise show the cached result.</summary>
     public async Task StartAsync()
     {
+        if (_appCheck.IsDue(DateTimeOffset.Now)) _ = CheckAppAsync();
         try
         {
             await RefreshInstalledAsync();
@@ -104,8 +116,10 @@ public partial class FirmwareViewModel : ObservableObject
         Checking = true;
         try
         {
+            var app = CheckAppAsync();
             var r = await _check.CheckAsync(Cards.Select(c => c.Target), DateTimeOffset.Now, CancellationToken.None);
             Apply(r, DateTimeOffset.Now);
+            await app;
         }
         finally { Checking = false; }
     }
@@ -147,7 +161,28 @@ public partial class FirmwareViewModel : ObservableObject
         UpdateBadge();
     }
 
-    private void UpdateBadge() => HasUpdate = Cards.Any(c => c.UpdateAvailable);
+    private async Task CheckAppAsync()
+    {
+        try { ApplyApp(await _appCheck.CheckAsync(DateTimeOffset.Now)); }
+        catch (Exception e)
+        {
+            // keep a known update visible when GitHub cannot be reached
+            if (!AppUpdateAvailable) AppStatus = "Suche fehlgeschlagen – GitHub nicht erreichbar";
+            Console.Error.WriteLine("Programm-Suche: " + e.Message);
+        }
+    }
+
+    private void ApplyApp(AppRelease? r)
+    {
+        AppUpdateAvailable = AppUpdateCheck.IsNewer(r, AppUpdateCheck.Current);
+        AppStatus = r == null ? "noch nicht gesucht"
+            : AppUpdateAvailable ? $"Version {r.Version} vom {r.Published.LocalDateTime:dd.MM.yyyy} ist verfügbar" : "aktuell";
+        AppNotes = AppUpdateAvailable ? r!.Notes?.Trim() ?? "" : "";
+        if (r != null) AppUrl = r.Url;
+        UpdateBadge();
+    }
+
+    private void UpdateBadge() => HasUpdate = AppUpdateAvailable || Cards.Any(c => c.UpdateAvailable);
 
     [RelayCommand]
     private void CancelWait() => _wait?.Cancel();

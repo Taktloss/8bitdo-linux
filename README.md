@@ -68,6 +68,12 @@ Auf den Seiten „Sticks“ und „Trigger“ zeigen die Diagramme die aktuelle 
 (grau innerhalb der Totzone) bzw. Druckweg und resultierende Ausgabe auf der Trigger-Kurve. „Am Controller“ zeigt
 die Rohwerte, „Was das Spiel sieht“ die Ausgabe mit den gespeicherten Einstellungen des aktiven Profils.
 
+### Updates
+
+„Firmware & Updates“ sucht einmal am Tag oder per „Jetzt suchen“ beim 8BitDo-Server nach neuer Firmware und auf GitHub
+nach einer neueren Version dieses Programms (per Kommandozeile: `8bitdo-cli update`). Ein gelber Punkt zeigt, dass es
+etwas Neues gibt. Das Programm installiert sich nicht selbst; aktualisiert wird mit `git pull && ./install.sh`.
+
 ## Bauen und Starten (Entwicklung)
 
 ```bash

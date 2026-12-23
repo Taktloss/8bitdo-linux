@@ -1,5 +1,7 @@
 <Project>
   <PropertyGroup>
+    <!-- must match the release tag: the tool compares it with the latest GitHub release -->
+    <Version>1.5.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>

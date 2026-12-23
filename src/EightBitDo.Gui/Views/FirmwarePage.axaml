@@ -9,14 +9,34 @@
                     <TextBlock Classes="dim small" Text="{Binding LastCheck}" VerticalAlignment="Center"/>
                     <Button Command="{Binding RefreshInstalledCommand}" Content="Geräte neu lesen" IsEnabled="{Binding !Flashing}"/>
                     <Button Classes="accent" Command="{Binding CheckNowCommand}" IsEnabled="{Binding !Checking}"
-                            Content="Jetzt suchen" ToolTip.Tip="Fragt den 8BitDo-Server nach neuen Versionen (sonst automatisch einmal am Tag)"/>
+                            Content="Jetzt suchen" ToolTip.Tip="Fragt den 8BitDo-Server nach neuer Firmware und GitHub nach einer neuen Programmversion (sonst automatisch einmal am Tag)"/>
                 </StackPanel>
                 <StackPanel Spacing="4">
-                    <TextBlock Classes="h2" Text="Firmware"/>
+                    <TextBlock Classes="h2" Text="Firmware &amp; Updates"/>
                     <TextBlock Classes="dim small" TextWrapping="Wrap"
                                Text="Neue Versionen werden automatisch einmal am Tag gesucht. Aktualisiert wird nur nach deiner Bestätigung."/>
                 </StackPanel>
             </DockPanel>
+            <Border Classes="card" Padding="16,14">
+                <StackPanel Spacing="8">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" Classes="pill warn" IsVisible="{Binding AppUpdateAvailable}" VerticalAlignment="Center">
+                            <TextBlock Classes="small" Text="Update verfügbar"/>
+                        </Border>
+                        <TextBlock Text="8BitDo Linux (dieses Programm)" FontWeight="SemiBold"/>
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <TextBlock Classes="dim" Text="{Binding AppVersion}"/>
+                        <TextBlock Classes="dim" Text="{Binding AppStatus}"/>
+                    </StackPanel>
+                    <StackPanel Spacing="8" IsVisible="{Binding AppUpdateAvailable}">
+                        <TextBlock Classes="small" Text="{Binding AppNotes}" TextWrapping="Wrap" MaxHeight="160" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Classes="dim small" Text="Zum Aktualisieren im Projektordner ausführen:"/>
+                        <SelectableTextBlock Text="{Binding AppHowTo}" FontFamily="monospace"/>
+                        <Button Content="Auf GitHub ansehen" Click="OpenRelease"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
             <ItemsControl ItemsSource="{Binding Cards}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:FirmwareCard">
