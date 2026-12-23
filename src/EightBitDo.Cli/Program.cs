@@ -22,6 +22,10 @@ const string Usage = """
                                 gibt die Schritte im Textformat aus (nur lesend)
       gamepad [SEKUNDEN]        zeigt, was Spiele vom Pad empfangen (Tasten nach der Belegung)
 
+    Dieses Programm:
+      update                    sucht auf GitHub nach einer neueren Version (installiert nichts)
+      version                   zeigt die installierte Version
+
     Firmware (Pro 3 = pro3, Receiver = adapter):
       fw list GERÄT             verfügbare Versionen beim 8BitDo-Server
       fw download GERÄT [VER]   Datei laden (Standard: neueste) und prüfen
@@ -51,6 +55,17 @@ try
 {
     switch (cmd)
     {
+        case "version" or "--version":
+            Console.WriteLine($"8bitdo-linux {AppUpdateCheck.Current}");
+            return 0;
+        case "update":
+        {
+            var rel = AppUpdateCheck.Default().CheckAsync(DateTimeOffset.Now).GetAwaiter().GetResult();
+            Console.WriteLine($"Installiert: {AppUpdateCheck.Current}, neueste Version: {rel.Version} vom {rel.Published.LocalDateTime:dd.MM.yyyy}");
+            Console.WriteLine(AppUpdateCheck.IsNewer(rel, AppUpdateCheck.Current)
+                ? $"Update verfügbar: {rel.Url}\nIm Projektordner ausführen: {AppUpdateCheck.HowTo}" : "Das Programm ist aktuell.");
+            return 0;
+        }
         case "list":
             foreach (var d in HidrawEnumerator.Enumerate().Where(d => d.VendorId == HidrawEnumerator.Vendor8BitDo))
                 Console.WriteLine($"{d}{(d.IsConfigInterface ? "   [Konfiguration]" : "")}");
@@ -213,7 +228,7 @@ try
 }
 catch (Exception e) when (e is TaskCanceledException or HttpRequestException)
 {
-    Console.Error.WriteLine("Fehler: Der 8BitDo-Server ist nicht erreichbar oder antwortet nicht – später noch einmal versuchen.");
+    Console.Error.WriteLine("Fehler: Der Server ist nicht erreichbar oder antwortet nicht – später noch einmal versuchen.");
     return 2;
 }
 catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or FormatException
