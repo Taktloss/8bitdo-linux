@@ -249,6 +249,7 @@
         <!-- primary: the one action that writes to the controller -->
         <Style Selector="Button.primary">
             <Setter Property="Height" Value="40"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Foreground" Value="#0b1822"/>

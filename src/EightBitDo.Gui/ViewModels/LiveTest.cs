@@ -15,7 +15,8 @@ public partial class MainWindowViewModel
 
     /// <summary>Choice "real keys / what the game sees": the Ultimate only has the game view.</summary>
     public bool ShowLiveSource => IsLiveTest && !IsUltimate;
-    [ObservableProperty] private string _liveInfo = "Taste oder Beschriftung anklicken, um sie neu zu belegen";
+    private const string LiveIdle = "Taste oder Beschriftung anklicken, um sie neu zu belegen";
+    [ObservableProperty] private string _liveInfo = LiveIdle;
     // stick positions -1..1 and triggers 0..1 for the small indicators
     [ObservableProperty] private double _liveLX, _liveLY, _liveRX, _liveRY, _liveL2, _liveR2;
 
@@ -97,7 +98,7 @@ public partial class MainWindowViewModel
                 IsLiveTest = false;
                 MacroRecording.LiveTestActive = false;
                 _liveDone?.TrySetResult();
-                LiveInfo = error != null && !_liveSwitching ? "Tastentest beendet: " + error : "Taste oder Beschriftung anklicken, um sie neu zu belegen";
+                LiveInfo = error != null && !_liveSwitching ? "Tastentest beendet: " + error : LiveIdle;
             });
         });
     }
@@ -170,7 +171,7 @@ public partial class MainWindowViewModel
 
     private void RunGameView(CancellationToken token, string? node = null)
     {
-        var path = node ?? GamepadEvdev.Find()
+        var path = node ?? GamepadEvdev.Find(skipUltimate: true)
                    ?? throw new InvalidOperationException("kein Gamepad-Eingabegerät gefunden – ist das Pad an?");
         // a freshly enumerated node gets its uaccess permission from udev a moment later
         GamepadEvdev? opened = null;

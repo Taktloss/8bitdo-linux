@@ -116,7 +116,7 @@
                             </Border>
                             <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="3">
                                 <TextBlock Text="{Binding DeviceTitle}" FontWeight="SemiBold" FontSize="14"
-                                           TextTrimming="CharacterEllipsis"/>
+                                           TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <Ellipse Classes="dot" Classes.on="{Binding IsConnected}"/>
                                     <TextBlock Classes="dim small" Text="Verbunden" IsVisible="{Binding IsConnected}"/>
@@ -133,7 +133,7 @@
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                 Content="Controller freigeben"
                                 ToolTip.Tip="Einstellungsmodus beenden – der Ultimate ist danach wieder ein normales Gamepad"/>
-                        <Button Command="{Binding ReadDeviceCommand}" IsVisible="{Binding ShowProfiles}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        <Button Command="{Binding ReadDeviceCommand}" IsVisible="{Binding CanReread}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                 ToolTip.Tip="Profile und Einstellungen neu vom Controller laden">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <Path Classes="ico sm" Data="{StaticResource IcoRefresh}"/>

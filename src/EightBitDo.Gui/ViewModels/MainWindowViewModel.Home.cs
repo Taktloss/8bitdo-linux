@@ -34,7 +34,7 @@ public partial class MainWindowViewModel
 
     /// <summary>The open controller; null = start menu.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsConnected), nameof(ShowMain), nameof(ShowHome), nameof(ShowPadTest), nameof(ShowProfiles), nameof(ShowEditor))]
+    [NotifyPropertyChangedFor(nameof(IsConnected), nameof(ShowMain), nameof(ShowHome), nameof(ShowPadTest), nameof(ShowProfiles), nameof(ShowEditor), nameof(CanReread))]
     private ConnectedPad? _current;
 
     public bool IsConnected => Current != null;
@@ -44,6 +44,8 @@ public partial class MainWindowViewModel
     public bool ShowProfiles => Current?.IsConfigurable == true;
     /// <summary>The open controller is the one whose profiles are loaded (they stay loaded while another page is shown).</summary>
     public bool ShowEditor => Loaded && Current?.Hid is { } h && h.DevicePath == SelectedDevice?.DevicePath;
+
+    public bool CanReread => ShowProfiles && Current?.Kind != PadKind.UltimateGamepad;
 
     public bool HasPads => Pads.Count > 0;
     public bool HasOtherDevices => OtherDevices.Count > 0;
@@ -96,6 +98,7 @@ public partial class MainWindowViewModel
                     "Verwerfen und öffnen")) return;
             if (Busy || !_found.Any(p => p.SameAs(pad))) return;   // changed while the question was open
         }
+        if (IsLiveTest) await StopLiveTestAsync();   // an Ultimate goes back into config mode first
         if (replaces) SelectedDevice = null;
         ShowFirmware = false;
         _chooser.Open(pad);
@@ -114,9 +117,10 @@ public partial class MainWindowViewModel
             : IsUltimate ? "Der Ultimate bleibt im Einstellungsmodus, bis du ihn freigibst oder das Programm schließt" : "Bereit";
     }
 
-    partial void OnCurrentChanged(ConnectedPad? value)
+    partial void OnCurrentChanged(ConnectedPad? oldValue, ConnectedPad? newValue)
     {
-        if (!ShowMain && IsLiveTest) StopLiveTest();
+        var value = newValue;
+        if (IsLiveTest && (!ShowMain || oldValue?.Key != value?.Key)) StopLiveTest();
         UltimateWaiting = value?.Kind == PadKind.UltimateGamepad;
         PadTest.Pad = value?.Xbox;
         PadTest.SetActive(ShowPadTest);

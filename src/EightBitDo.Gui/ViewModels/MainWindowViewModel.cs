@@ -188,9 +188,10 @@ public partial class MainWindowViewModel : ViewModelBase
             _keepEditors = false;
             return;
         }
+        bool lost = Profiles.Any(p => p.IsDirty);
         SelectedDevice = null;
         DeviceDetails = "Getrennt";
-        Status = "Controller getrennt";
+        Status = lost ? "Controller getrennt – ungespeicherte Änderungen sind verloren" : "Controller getrennt";
     }
 
     partial void OnSelectedDeviceChanged(HidrawInfo? value)
@@ -203,6 +204,8 @@ public partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowEditor));
         if (_keepEditors) return;
         Loaded = false;
+        LiveInfo = LiveIdle;
+        foreach (var p in Profiles) p.Load(null);   // nothing of the previous controller stays behind
         if (value == null) return;
         DeviceTitle = Title(value);
         DeviceDetails = value.Name;

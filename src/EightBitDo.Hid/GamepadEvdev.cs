@@ -39,7 +39,8 @@ public sealed unsafe class GamepadEvdev : IDisposable
     }
 
     /// <summary>Finds the event node of an 8BitDo gamepad (vendor 2dc8 with gamepad buttons).</summary>
-    public static string? Find(string sysClass = "/sys/class/input")
+    /// <param name="skipUltimate">Look for a Pro 3: an Ultimate plugged in next to it must not answer for it.</param>
+    public static string? Find(string sysClass = "/sys/class/input", bool skipUltimate = false)
     {
         if (!Directory.Exists(sysClass)) return null;
         foreach (var dir in Directory.GetDirectories(sysClass, "event*").OrderBy(d => d.Length).ThenBy(d => d))
@@ -48,6 +49,8 @@ public sealed unsafe class GamepadEvdev : IDisposable
             {
                 var dev = System.IO.Path.Combine(dir, "device");
                 if (File.ReadAllText(System.IO.Path.Combine(dev, "id", "vendor")).Trim() != "2dc8") continue;
+                if (skipUltimate && Convert.ToUInt16(File.ReadAllText(System.IO.Path.Combine(dev, "id", "product")).Trim(), 16)
+                        is UltimateSwitch.XInputPid or UltimateSwitch.ConfigPid) continue;
                 // key capability bitmap: words separated by spaces, highest word first; BTN_SOUTH is bit 0x130
                 var words = File.ReadAllText(System.IO.Path.Combine(dev, "capabilities", "key")).Trim().Split(' ');
                 int bit = 0x130, wordIdx = words.Length - 1 - bit / 64;
