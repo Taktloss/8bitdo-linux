@@ -22,7 +22,9 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private string _deviceDetails = "Receiver einstecken und Pro 3 einschalten";
     [ObservableProperty] private Page _page = Page.Mapping;
     /// <summary>Firmware page (works without a connected Pro 3, so it lives outside the profile tabs).</summary>
-    [ObservableProperty] private bool _showFirmware;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowMain))]
+    private bool _showFirmware;
     public FirmwareViewModel Firmware { get; } = new();
 
     /// <summary>The controller runs its factory default (no own profile active).</summary>
@@ -140,10 +142,11 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         if (value)
         {
+            ShowPadTest = false;
             if (IsLiveTest) StopLiveTest();
             _ = Firmware.RefreshInstalledAsync();
         }
-        else AutoStartLive();
+        else if (ShowMain) AutoStartLive();
     }
 
     private static bool IsLivePage(Page p) => p is Page.Mapping or Page.Sticks or Page.Triggers;
@@ -151,7 +154,7 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>Main view, sticks and triggers show the pressed keys / positions right away.</summary>
     private void AutoStartLive()
     {
-        if (!IsLivePage(Page) || IsLiveTest || !Loaded || Busy || MacroRecording.Active != null || SelectedDevice == null || IsUltimate) return;
+        if (ShowPadTest || !IsLivePage(Page) || IsLiveTest || !Loaded || Busy || MacroRecording.Active != null || SelectedDevice == null || IsUltimate) return;
         // automatic start never uses the device's live mode: it silences L4/R4 (also in games) and blocks the device
         LiveGameView = true;
         ToggleLiveTest();
@@ -163,6 +166,12 @@ public partial class MainWindowViewModel : ViewModelBase
     private void RefreshDevices()
     {
         if (DemoPad) { ShowDemoPad(); return; }
+        RefreshConfigurable();
+        RefreshPadTest();
+    }
+
+    private void RefreshConfigurable()
+    {
         var found = Pro3Device.Find().ToList();
         UltimateWaiting = !found.Any(Pro3Device.IsUltimateCable) && UltimateSwitch.FindXInput() != null;
         RefreshOtherPad(found.Count > 0 || UltimateWaiting);

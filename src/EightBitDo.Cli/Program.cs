@@ -231,7 +231,7 @@ try
         case "gamepad":
         {
             double secs = a.Count > 1 && double.TryParse(a[1], System.Globalization.CultureInfo.InvariantCulture, out var gs) ? gs : 10;
-            var path = EightBitDo.Hid.GamepadEvdev.Find() ?? throw new InvalidOperationException("Kein 8BitDo-Gamepad unter /dev/input gefunden");
+            var path = EightBitDo.Hid.GamepadEvdev.Find() ?? EightBitDo.Hid.XboxModePad.Find()?.EventPath ?? throw new InvalidOperationException("Kein 8BitDo-Gamepad unter /dev/input gefunden");
             using var pad = EightBitDo.Hid.GamepadEvdev.Open(path);
             Console.WriteLine($"{path} – {secs:0} s, Tasten drücken …");
             var sw = System.Diagnostics.Stopwatch.StartNew();

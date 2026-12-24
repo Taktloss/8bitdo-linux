@@ -17,7 +17,7 @@ public partial class MainWindowViewModel
     private PadSnapshot? _otherPad;
 
     public bool HasOtherPad => OtherPad != null;
-    public bool IsConnected => HasDevice || HasOtherPad;
+    public bool IsConnected => HasDevice || HasOtherPad || PadTest.HasPad;
 
     partial void OnOtherPadChanged(PadSnapshot? value)
     {
@@ -43,6 +43,7 @@ public partial class MainWindowViewModel
     {
         if (OtherPad != null) return;
         OtherPad = ReadOnlyPad.Demo();
+        PadTest.ShowDemo();
         Status = "Beispieldaten – echte Geräte werden nicht angesprochen";
     }
 

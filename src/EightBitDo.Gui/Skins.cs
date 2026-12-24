@@ -30,6 +30,9 @@ public static class Skins
     public static Bitmap? UltimateFrontPhoto { get; } = Load(Path.Combine(UltimateDir, "front.png"));
     public static Bitmap? UltimateBackPhoto { get; } = Load(Path.Combine(UltimateDir, "back.png"));
 
+    /// <summary>Own photo of the SF30 Pro for its button test: 800×380, pad filling the frame.</summary>
+    public static Bitmap? Sf30ProPhoto { get; } = Load(Path.Combine(Path.GetDirectoryName(Dir)!, "sf30pro", "front.png"));
+
     public static bool HasFrontPhoto => FrontPhoto != null;
     public static bool NoFrontPhoto => FrontPhoto == null;
     public static bool HasBackPhoto => BackPhoto != null;

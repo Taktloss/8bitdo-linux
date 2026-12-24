@@ -24,7 +24,7 @@ Voraussetzung: .NET SDK 8. Danach liegen `8bitdo-gui` und `8bitdo-cli` in `~/.lo
 
 Die App bringt nur eine eigene Vektorzeichnung mit. Wer Fotos möchte, legt freigestellte PNGs (transparenter Hintergrund, gerade von vorne bzw. hinten) hier ab:
 `~/.local/share/8bitdo-linux/skins/pro3/front.png` und `back.png`, für den Ultimate Bluetooth
-`~/.local/share/8bitdo-linux/skins/ultimate/front.png` und `back.png`. Fehlt eine Datei, wird die Zeichnung verwendet
+`~/.local/share/8bitdo-linux/skins/ultimate/front.png` und `back.png`. Für den Tastentest des SF30 Pro: `~/.local/share/8bitdo-linux/skins/sf30pro/front.png` (800 × 380). Fehlt eine Datei, wird die Zeichnung verwendet
 (beim Ultimate eine eigene mit Xbox-Anordnung: Stick oben links, Steuerkreuz innen unten).
 Die Klickflächen sind auf bestimmte Bilder abgestimmt; ein anderes Foto muss gleich ausgerichtet und freigestellt sein.
 Fotos gehören nicht ins Repo (Herstellerbilder sind urheberrechtlich geschützt).
@@ -49,6 +49,13 @@ Oberfläche liest mit, was Spiele empfangen, und rechnet über die Belegung des 
 Taste zurück (auch L4/R4; senden zwei Tasten dasselbe, leuchten beide; unbelegte Tasten sind grau). „Echte Tasten“
 zeigt Rohdaten, schaltet aber solange L4/R4 ab – auch in Spielen. Die Ansicht folgt dem Profil, das am Controller
 aktiv ist (außer das offene Profil hat ungespeicherte Änderungen).
+
+### SF30 Pro und andere 8BitDo-Pads im Xbox-Modus (nur Tastentest)
+
+Manche 8BitDo-Controller melden sich am USB-Kabel als Xbox-360-Controller. Das Programm erkennt sie am Herstellernamen
+und zeigt links unten z. B. „SF30 Pro testen“: Gedrückte Tasten leuchten, geprüfte bleiben grün umrandet. Einstellen
+lassen sie sich nicht. Getestet mit dem SF30 Pro (Firmware 1.14): mit START+X einschalten, dann das Kabel anstecken.
+Über Bluetooth und in den anderen Startmodi wird er hier nicht erkannt. Kommandozeile: `8bitdo-cli gamepad 10`.
 
 ### Exportieren / Importieren mit Auswahl
 

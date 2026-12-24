@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EightBitDo.Gui.ViewModels"
+             x:Class="EightBitDo.Gui.Views.PadTestPage" x:DataType="vm:PadTestViewModel">
+    <UserControl.Styles>
+        <!-- grey: not pressed yet · green outline: worked · filled: held right now -->
+        <Style Selector="Border.key">
+            <Setter Property="Background" Value="{StaticResource Panel2Brush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line2Brush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="Border.key.seen">
+            <Setter Property="Background" Value="{StaticResource OkSoftBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource OkBrush}"/>
+        </Style>
+        <Style Selector="Border.key.on"><Setter Property="Background" Value="{StaticResource OkBrush}"/></Style>
+        <Style Selector="Border.key.on > TextBlock"><Setter Property="Foreground" Value="#0f1a14"/></Style>
+        <!-- on the photo: nothing until the key was used -->
+        <Style Selector="Border.key.photo">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="4"/>
+        </Style>
+        <Style Selector="Border.key.photo.seen"><Setter Property="BorderBrush" Value="{StaticResource OkBrush}"/></Style>
+        <Style Selector="Border.key.photo.on"><Setter Property="Background" Value="{StaticResource OkBrush}"/></Style>
+        <Style Selector="Border.knob">
+            <Setter Property="Width" Value="48"/>
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="CornerRadius" Value="24"/>
+            <Setter Property="Background" Value="{StaticResource Panel3Brush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource DimBrush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="Border.knob.dotonly">
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="CornerRadius" Value="11"/>
+        </Style>
+        <Style Selector="Border.knob.seen"><Setter Property="BorderBrush" Value="{StaticResource OkBrush}"/></Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="24,20">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button DockPanel.Dock="Right" Command="{Binding ResetCommand}" Content="Neu beginnen" VerticalAlignment="Top"
+                    ToolTip.Tip="Alle Tasten wieder als ungeprüft anzeigen"/>
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h1" Text="{Binding Title}"/>
+                <TextBlock Classes="dim" Text="{Binding Info}" TextWrapping="Wrap"/>
+            </StackPanel>
+        </DockPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+            <Grid ColumnDefinitions="*,*">
+                <Border Classes="card" Padding="14,10" Margin="0,0,5,0">
+                    <StackPanel Spacing="3">
+                        <TextBlock Classes="dim small" Text="Das Spiel empfängt"/>
+                        <TextBlock Classes="h2" Text="{Binding Outputs}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Classes="card" Padding="14,10" Margin="5,0,0,0">
+                    <StackPanel Spacing="3">
+                        <TextBlock Classes="dim small" Text="Fortschritt"/>
+                        <TextBlock Classes="h2" Text="{Binding Progress}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <TextBlock Foreground="{StaticResource WarnBrush}" Text="{Binding Error}" TextWrapping="Wrap"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+            <TextBlock Classes="dim" TextWrapping="Wrap"
+                       Text="Drück jede Taste einmal und beweg beide Sticks ganz im Kreis. Grün umrandet heißt: hat funktioniert."/>
+            <TextBlock Classes="dim" TextWrapping="Wrap" Text="{Binding LetterHint}" IsVisible="{Binding HasLetterHint}"/>
+        </StackPanel>
+
+        <Border Background="{StaticResource StageBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="10" Padding="16">
+            <Viewbox MaxWidth="900">
+                <Canvas Width="800" Height="440">
+                    <Image Canvas.Top="60" Width="800" Height="380" Source="{Binding Photo}" IsVisible="{Binding HasPhoto}"/>
+                    <Canvas IsVisible="{Binding !HasPhoto}">
+                        <Path Data="M187 81 H613 A168 168 0 0 1 613 417 C560 417 540 380 500 380 H300 C260 380 240 417 187 417 A168 168 0 0 1 187 81z"
+                              Fill="{StaticResource PanelBrush}" Stroke="{StaticResource Line2Brush}" StrokeThickness="2"/>
+                        <Border Canvas.Left="143" Canvas.Top="330" Width="40" Height="40" CornerRadius="20" IsVisible="{Binding HasLetterHint}"
+                                BorderBrush="{StaticResource LineBrush}" BorderThickness="2">
+                            <TextBlock Text="★" Classes="faint" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Canvas>
+                    <ItemsControl ItemsSource="{Binding Keys}" Width="800" Height="440">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.Styles>
+                            <Style Selector="ItemsControl > ContentPresenter" x:DataType="vm:PadTestKey">
+                                <Setter Property="Canvas.Left" Value="{Binding X}"/>
+                                <Setter Property="Canvas.Top" Value="{Binding Y}"/>
+                            </Style>
+                        </ItemsControl.Styles>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PadTestKey">
+                                <Border Classes="key" Classes.photo="{Binding OnPhoto}" Classes.seen="{Binding IsSeen}" Classes.on="{Binding IsPressed}"
+                                        Width="{Binding W}" Height="{Binding H}" CornerRadius="{Binding Radius}">
+                                    <Border.RenderTransform><RotateTransform Angle="{Binding Angle}"/></Border.RenderTransform>
+                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" IsVisible="{Binding !OnPhoto}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Panel Canvas.Left="236" Canvas.Top="271" Width="104" Height="104" IsHitTestVisible="False">
+                        <Border Classes="knob" Classes.seen="{Binding LeftStickDone}" Classes.dotonly="{Binding HasPhoto}">
+                            <Border.RenderTransform><TranslateTransform X="{Binding LeftKnobX}" Y="{Binding LeftKnobY}"/></Border.RenderTransform>
+                            <TextBlock Text="L3" Classes="dim" IsVisible="{Binding !HasPhoto}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Panel>
+                    <Panel Canvas.Left="460" Canvas.Top="271" Width="104" Height="104" IsHitTestVisible="False">
+                        <Border Classes="knob" Classes.seen="{Binding RightStickDone}" Classes.dotonly="{Binding HasPhoto}">
+                            <Border.RenderTransform><TranslateTransform X="{Binding RightKnobX}" Y="{Binding RightKnobY}"/></Border.RenderTransform>
+                            <TextBlock Text="R3" Classes="dim" IsVisible="{Binding !HasPhoto}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Panel>
+                </Canvas>
+            </Viewbox>
+        </Border>
+    </DockPanel>
+</UserControl>
