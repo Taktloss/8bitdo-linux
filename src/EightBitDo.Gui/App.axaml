@@ -127,6 +127,7 @@
         <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#3a4049"/>
 
         <!-- ================= icons: 24×24 stroke geometry, drawn for this app ================= -->
+        <StreamGeometry x:Key="IcoMenu">M4 6.5h16 M4 12h16 M4 17.5h16</StreamGeometry>
         <StreamGeometry x:Key="IcoMapping">M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l1 5.1a2.4 2.4 0 0 1-4.1 2.1L15.6 16H8.4l-2.2 2.3a2.4 2.4 0 0 1-4.1-2.1l1-5.1A4.5 4.5 0 0 1 7.5 7.5z M8 10.3v3.4 M6.3 12h3.4 M15.6 11.2h0.1 M17.6 13.2h0.1</StreamGeometry>
         <StreamGeometry x:Key="IcoMacros">M4 6h11 M4 11h7 M4 16h5 M4 21h0.1 M14 13.5v7l6-3.5z</StreamGeometry>
         <StreamGeometry x:Key="IcoSticks">M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z M8.5 12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0z M12 3v2.5 M12 18.5V21 M3 12h2.5 M18.5 12H21</StreamGeometry>

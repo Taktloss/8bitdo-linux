@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EightBitDo.Gui.ViewModels"
+             x:Class="EightBitDo.Gui.Views.HomePage" x:DataType="vm:MainWindowViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.pad">
+            <Setter Property="Width" Value="290"/>
+            <Setter Property="Height" Value="250"/>
+            <Setter Property="Margin" Value="8"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        </Style>
+    </UserControl.Styles>
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="16">
+            <Button DockPanel.Dock="Left" Classes="quiet" Command="{Binding ToggleMenuCommand}" Padding="10,8" ToolTip.Tip="Menü">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Path Classes="ico sm" Data="{StaticResource IcoMenu}"/>
+                    <TextBlock Text="Menü" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Ellipse HorizontalAlignment="Left" Width="8" Height="8" Margin="6,0,0,0" Fill="#f0b429" VerticalAlignment="Center"
+                     IsVisible="{Binding Firmware.HasUpdate}" ToolTip.Tip="Update verfügbar – siehe Menü"/>
+        </DockPanel>
+        <ScrollViewer>
+            <StackPanel VerticalAlignment="Center" Margin="24,0,24,40" Spacing="10">
+                <Path Classes="ico" Data="{StaticResource IcoMapping}" Stroke="{StaticResource DimBrush}" StrokeThickness="1.4" Margin="0,0,0,24"
+                      RenderTransform="scale(2.4)" HorizontalAlignment="Center" IsVisible="{Binding !HasPads}"/>
+                <TextBlock Classes="h1" Text="{Binding HomeTitle}" HorizontalAlignment="Center"/>
+                <TextBlock Classes="dim" Text="{Binding HomeText}" MaxWidth="460" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"/>
+                <ItemsControl ItemsSource="{Binding Pads}" HorizontalAlignment="Center" Margin="0,16,0,0">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PadCard">
+                            <Button Classes="pad" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenPadCommand}" CommandParameter="{Binding}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,14,0,0">
+                                        <TextBlock Classes="h2" Text="{Binding Pad.Title}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Classes="dim small" Text="{Binding Pad.Detail}" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Panel>
+                                        <Image Source="{Binding Photo}" IsVisible="{Binding HasPhoto}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                        <Path Classes="ico" Data="{StaticResource IcoMapping}" Stroke="{StaticResource DimBrush}" StrokeThickness="1.2"
+                                              RenderTransform="scale(3.4)" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasPhoto}"/>
+                                    </Panel>
+                                </DockPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel IsVisible="{Binding HasOtherDevices}" HorizontalAlignment="Center" Margin="0,14,0,0" Spacing="6">
+                    <TextBlock Classes="section" Text="Außerdem angeschlossen" HorizontalAlignment="Center"/>
+                    <ItemsControl ItemsSource="{Binding OtherDevices}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PadCard">
+                                <TextBlock Classes="dim small" HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,2">
+                                    <Run Text="{Binding Pad.Title, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" – "/><Run Text="{Binding Pad.Detail, Mode=OneWay}"/>
+                                </TextBlock>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <TextBlock Classes="dim small" Margin="0,24,0,0" Text="Anderer 8BitDo-Controller, der hier nicht erkannt wird?" HorizontalAlignment="Center"/>
+                <Button Click="OnDiagnose" HorizontalAlignment="Center" Content="Diagnose-Datei erstellen …"
+                        ToolTip.Tip="Liest nur. Die Datei kannst du über GitHub einschicken, damit der Controller eingebaut werden kann."/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

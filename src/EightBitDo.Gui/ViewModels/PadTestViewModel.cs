@@ -35,13 +35,12 @@ public partial class PadTestViewModel : ObservableObject
     private bool _active;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPad), nameof(Title), nameof(MenuText), nameof(Info), nameof(LetterHint), nameof(HasLetterHint), nameof(Photo), nameof(HasPhoto))]
+    [NotifyPropertyChangedFor(nameof(HasPad), nameof(Title), nameof(LetterHint), nameof(HasLetterHint), nameof(Photo), nameof(HasPhoto))]
     private XboxModePad? _pad;
 
     public bool HasPad => Pad != null;
     public string Title => Pad?.Name ?? "";
-    public string MenuText => $"{Title} testen";
-    public string Info => (Pad?.Version is { } v ? $"Firmware {v} · " : "") + "meldet sich am Kabel als Xbox-360-Controller";
+    public string Info => "Meldet sich am Kabel als Xbox-360-Controller";
     /// <summary>Optional own photo, only for the model it shows.</summary>
     public Bitmap? Photo => Pad?.Name.Equals("SF30 Pro", StringComparison.OrdinalIgnoreCase) == true ? Skins.Sf30ProPhoto : null;
     public bool HasPhoto => Photo != null;
@@ -167,7 +166,7 @@ public partial class PadTestViewModel : ObservableObject
     /// <summary>Made-up pad with a few pressed keys, to look at the page without the hardware.</summary>
     public void ShowDemo()
     {
-        Pad = new XboxModePad("", "SF30 Pro", "1.14");
+        Pad = new XboxModePad("", "SF30 Pro");
         _check.Feed(new GamepadOutputState(["Up", "Down", "L1", "L2", "Start", "X"], -1, -1, 0, 0, 1, 0));
         _check.Feed(new GamepadOutputState([], 1, 1, 0, 0, 0, 0));
         Show(new GamepadOutputState(["B", "R1"], 0, 0, 0.7, -0.7, 0, 0));

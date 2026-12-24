@@ -20,6 +20,13 @@ Voraussetzung: .NET SDK 8. Danach liegen `8bitdo-gui` und `8bitdo-cli` in `~/.lo
 - ungespeicherte Änderungen werden markiert; der Controller wird beim Ein-/Ausstecken automatisch erkannt
 - jeder Schreibvorgang legt vorher ein Backup an und liest danach zur Kontrolle zurück
 
+### Hauptmenü und mehrere Controller
+
+Angeschlossene 8BitDo-Controller werden von selbst erkannt. Ist beim Start nur einer da, öffnet er sich direkt; bei
+mehreren fragt das Hauptmenü, welcher es sein soll. „☰ Menü“ oben links blendet eine Leiste ein: zurück zum Hauptmenü,
+anderen Controller öffnen, Firmware, Diagnose-Datei. Ungespeicherte Änderungen bleiben beim Wechsel ins Hauptmenü
+erhalten; bevor sie durch einen anderen Controller ersetzt würden, fragt das Programm nach.
+
 ### Eigene Controller-Fotos (optional)
 
 Die App bringt nur eine eigene Vektorzeichnung mit. Wer Fotos möchte, legt freigestellte PNGs (transparenter Hintergrund, gerade von vorne bzw. hinten) hier ab:
@@ -53,8 +60,8 @@ aktiv ist (außer das offene Profil hat ungespeicherte Änderungen).
 ### SF30 Pro und andere 8BitDo-Pads im Xbox-Modus (nur Tastentest)
 
 Manche 8BitDo-Controller melden sich am USB-Kabel als Xbox-360-Controller. Das Programm erkennt sie am Herstellernamen
-und zeigt links unten z. B. „SF30 Pro testen“: Gedrückte Tasten leuchten, geprüfte bleiben grün umrandet. Einstellen
-lassen sie sich nicht. Getestet mit dem SF30 Pro (Firmware 1.14): mit START+X einschalten, dann das Kabel anstecken.
+und zeigt ihn im Hauptmenü mit einem Tastentest: Gedrückte Tasten leuchten, geprüfte bleiben grün umrandet. Einstellen
+lassen sie sich nicht. Getestet mit dem SF30 Pro: mit START+X einschalten, dann das Kabel anstecken.
 Über Bluetooth und in den anderen Startmodi wird er hier nicht erkannt. Kommandozeile: `8bitdo-cli gamepad 10`.
 
 ### Exportieren / Importieren mit Auswahl

@@ -23,7 +23,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private Page _page = Page.Mapping;
     /// <summary>Firmware page (works without a connected Pro 3, so it lives outside the profile tabs).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowMain))]
+    [NotifyPropertyChangedFor(nameof(ShowMain), nameof(ShowHome), nameof(ShowPadTest))]
     private bool _showFirmware;
     public FirmwareViewModel Firmware { get; } = new();
 
@@ -31,11 +31,12 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private bool _factoryActive;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ReadDeviceCommand), nameof(SaveProfileCommand), nameof(DeleteProfileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ReadDeviceCommand), nameof(SaveProfileCommand), nameof(DeleteProfileCommand), nameof(OpenPadCommand), nameof(GoHomeCommand))]
     private bool _busy;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveProfileCommand), nameof(DeleteProfileCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowEditor))]
     private bool _loaded;
 
     private readonly DispatcherTimer _hotplug;
@@ -112,7 +113,8 @@ public partial class MainWindowViewModel : ViewModelBase
     public void OnExit()
     {
         if (IsLiveTest && _liveUltimate) { _exiting = true; StopLiveTest(); return; }   // already a gamepad
-        if (!IsUltimate || SelectedDevice is not { } info) return;
+        // also when another controller was opened meanwhile
+        if (Devices.FirstOrDefault(Pro3Device.IsUltimateCable) is not { } info) return;
         try
         {
             MacroRecording.DeviceGate.Wait(TimeSpan.FromSeconds(10));
@@ -142,11 +144,11 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         if (value)
         {
-            ShowPadTest = false;
             if (IsLiveTest) StopLiveTest();
             _ = Firmware.RefreshInstalledAsync();
         }
-        else if (ShowMain) AutoStartLive();
+        else AutoStartLive();
+        PadTest.SetActive(ShowPadTest);
     }
 
     private static bool IsLivePage(Page p) => p is Page.Mapping or Page.Sticks or Page.Triggers;
@@ -154,7 +156,7 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>Main view, sticks and triggers show the pressed keys / positions right away.</summary>
     private void AutoStartLive()
     {
-        if (ShowPadTest || !IsLivePage(Page) || IsLiveTest || !Loaded || Busy || MacroRecording.Active != null || SelectedDevice == null || IsUltimate) return;
+        if (!ShowMain || !ShowEditor || !IsLivePage(Page) || IsLiveTest || Busy || MacroRecording.Active != null || SelectedDevice == null || IsUltimate) return;
         // automatic start never uses the device's live mode: it silences L4/R4 (also in games) and blocks the device
         LiveGameView = true;
         ToggleLiveTest();
@@ -165,56 +167,43 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private void RefreshDevices()
     {
-        if (DemoPad) { ShowDemoPad(); return; }
-        RefreshConfigurable();
-        RefreshPadTest();
+        if (DemoPad) { if (Pads.Count == 0) ShowPads(DemoPads()); return; }
+        var pads = ConnectedPad.FindAll();
+        RefreshConfigurable(pads.Where(p => p is { IsConfigurable: true, Hid: not null }).Select(p => p.Hid!).ToList());
+        ShowPads(pads);
+        RefreshOtherPad();
     }
 
-    private void RefreshConfigurable()
+    private void RefreshConfigurable(List<HidrawInfo> found)
     {
-        var found = Pro3Device.Find().ToList();
-        UltimateWaiting = !found.Any(Pro3Device.IsUltimateCable) && UltimateSwitch.FindXInput() != null;
-        RefreshOtherPad(found.Count > 0 || UltimateWaiting);
         if (found.Select(d => d.DevicePath).SequenceEqual(Devices.Select(d => d.DevicePath))) return;
         Devices.Clear();
         foreach (var d in found) Devices.Add(d);
+        if (SelectedDevice == null || found.Any(d => d.DevicePath == SelectedDevice.DevicePath)) return;
         // Ultimate came back from a macro recording on another hidraw node: keep the (unsaved) editor state
-        if (SelectedDevice != null && Loaded && Pro3Device.IsUltimateCable(SelectedDevice)
-            && !found.Any(d => d.DevicePath == SelectedDevice.DevicePath)
-            && found.FirstOrDefault(Pro3Device.IsUltimateCable) is { } again)
+        if (Loaded && Pro3Device.IsUltimateCable(SelectedDevice) && found.FirstOrDefault(Pro3Device.IsUltimateCable) is { } again)
         {
             _keepEditors = true;
             SelectedDevice = again;
             _keepEditors = false;
             return;
         }
-        if (SelectedDevice != null && !found.Any(d => d.DevicePath == SelectedDevice.DevicePath))
-        {
-            SelectedDevice = null;
-            Loaded = false;
-            DeviceTitle = "Kein Controller verbunden";
-            DeviceDetails = "Pro 3: Receiver einstecken, Pad an · Ultimate: per USB-Kabel anschließen";
-            Status = "Controller getrennt";
-        }
-        SelectedDevice ??= Devices.FirstOrDefault();
-        if (Devices.Count == 0)
-        {
-            DeviceTitle = UltimateWaiting ? "Ultimate Bluetooth (Gamepad-Modus)" : "Kein Controller verbunden";
-            Status = UltimateWaiting
-                ? "Ultimate am Kabel gefunden – „Ultimate einstellen“ schaltet ihn in den Einstellungsmodus"
-                : "Kein 8BitDo-Gerät gefunden – Pro 3: Receiver + Pad an · Ultimate: per USB-Kabel · udev-Regel installiert?";
-        }
+        SelectedDevice = null;
+        DeviceDetails = "Getrennt";
+        Status = "Controller getrennt";
     }
 
     partial void OnSelectedDeviceChanged(HidrawInfo? value)
     {
         OnPropertyChanged(nameof(HasDevice));
-        OnPropertyChanged(nameof(IsConnected));
         OnPropertyChanged(nameof(IsUltimate));
         OnPropertyChanged(nameof(CanMacros));
         OnPropertyChanged(nameof(ShowLiveSource));
         foreach (var p in Profiles) p.IsUltimate = IsUltimate;
-        if (value == null || _keepEditors) return;
+        OnPropertyChanged(nameof(ShowEditor));
+        if (_keepEditors) return;
+        Loaded = false;
+        if (value == null) return;
         DeviceTitle = Title(value);
         DeviceDetails = value.Name;
         _ = ReadDeviceAsync();
@@ -238,7 +227,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }, r =>
         {
             DeviceTitle = Title(info);
-            DeviceDetails = r.version == null
+            _configDetails = DeviceDetails = r.version == null
                 ? info.Name
                 : $"Firmware {r.version.Firmware:0.00} · {info.Name.Replace("8BitDo 8BitDo", "8BitDo")}";
             for (int i = 0; i < Pro3Layout.ProfileCount; i++) Profiles[i].Load(r.profiles[i]);
@@ -269,7 +258,7 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>Cheap read of cur_slot so the sidebar follows the profile button on the controller.</summary>
     private async Task PollActiveSlotAsync()
     {
-        if (!Loaded || SelectedDevice is not { } info || IsUltimate) return;
+        if (!ShowMain || !ShowEditor || SelectedDevice is not { } info || IsUltimate) return;
         if (!MacroRecording.DeviceGate.Wait(0)) return; // device in use – try next tick
         int? slot = null;
         try

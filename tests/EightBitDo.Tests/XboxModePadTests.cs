@@ -19,7 +19,6 @@ public sealed class XboxModePadTests : IDisposable
         File.WriteAllText(Path.Combine(usb, "idVendor"), vendor + "\n");
         File.WriteAllText(Path.Combine(usb, "manufacturer"), manufacturer + "\n");
         File.WriteAllText(Path.Combine(usb, "product"), usbProduct + "\n");
-        File.WriteAllText(Path.Combine(usb, "bcdDevice"), "0114\n");
         var cls = Path.Combine(_root, "class", "input");
         Directory.CreateDirectory(cls);
         Directory.CreateSymbolicLink(Path.Combine(cls, "event26"), "../../devices/1-1/1-1:1.0/input/input27/event26");
@@ -30,7 +29,7 @@ public sealed class XboxModePadTests : IDisposable
     public void Finds_the_SF30_Pro_by_its_manufacturer_string()
     {
         var pad = XboxModePad.Find(Sys("8Bitdo SF30 Pro  "));
-        Assert.Equal(new XboxModePad("/dev/input/event26", "SF30 Pro", "1.14"), pad);
+        Assert.Equal(new XboxModePad("/dev/input/event26", "SF30 Pro"), pad);
         Assert.True(pad!.NintendoLetters);
     }
 

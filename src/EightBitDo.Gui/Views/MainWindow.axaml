@@ -27,6 +27,13 @@
             <Setter Property="Background" Value="#14171b"/>
             <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
         </Style>
+        <Style Selector="Button.menuitem">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,9"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        </Style>
         <!-- compact layout for small windows (class set in code-behind below 1120 px width): tighter gutters, narrower picker -->
         <Style Selector="Border#Sidebar"><Setter Property="Width" Value="240"/><Setter Property="Padding" Value="16"/></Style>
         <Style Selector="DockPanel#Heading"><Setter Property="Margin" Value="24,14,24,10"/></Style>
@@ -37,9 +44,48 @@
         <Style Selector="Window.compact Border#Picker"><Setter Property="Width" Value="240"/><Setter Property="Margin" Value="12,0,0,0"/></Style>
     </Window.Styles>
 
+    <SplitView DisplayMode="Overlay" OpenPaneLength="280" IsPaneOpen="{Binding MenuOpen, Mode=TwoWay}" PaneBackground="{StaticResource SideBrush}">
+    <SplitView.Pane>
+        <!-- ===================== slide-in menu ===================== -->
+        <Border BorderBrush="{StaticResource Line2Brush}" BorderThickness="0,0,1,0" Padding="16">
+            <DockPanel>
+                <Button DockPanel.Dock="Top" Classes="quiet" Command="{Binding ToggleMenuCommand}" Padding="10,8" Margin="0,0,0,12"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Path Classes="ico sm" Data="{StaticResource IcoMenu}"/>
+                        <TextBlock Text="Menü" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button DockPanel.Dock="Top" Classes="menuitem" Command="{Binding GoHomeCommand}" Content="Hauptmenü"/>
+                <Button DockPanel.Dock="Bottom" Classes="menuitem" Click="OnMenuDiagnose" Content="Diagnose-Datei erstellen …"/>
+                <Button DockPanel.Dock="Bottom" Classes="menuitem" Command="{Binding OpenFirmwareCommand}" HorizontalContentAlignment="Stretch">
+                    <DockPanel>
+                        <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Fill="#f0b429" VerticalAlignment="Center"
+                                 IsVisible="{Binding Firmware.HasUpdate}" ToolTip.Tip="Update verfügbar"/>
+                        <TextBlock Text="Firmware &amp; Updates"/>
+                    </DockPanel>
+                </Button>
+                <TextBlock DockPanel.Dock="Top" Classes="section" Text="Controller" Margin="10,16,0,6" IsVisible="{Binding HasPads}"/>
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Pads}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PadCard">
+                                <Button Classes="menuitem" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenPadCommand}" CommandParameter="{Binding}">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding Pad.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Classes="dim small" Text="{Binding Pad.Detail}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </SplitView.Pane>
     <Grid ColumnDefinitions="Auto,*" RowDefinitions="*,Auto">
         <!-- ===================== sidebar ===================== -->
-        <Border Name="Sidebar" Grid.RowSpan="2" Background="{StaticResource SideBrush}" BorderBrush="{StaticResource LineBrush}"
+        <Border Name="Sidebar" Grid.RowSpan="2" IsVisible="{Binding !ShowHome}" Background="{StaticResource SideBrush}" BorderBrush="{StaticResource LineBrush}"
                 BorderThickness="0,0,1,0">
             <DockPanel>
                 <!-- firmware page toggle, bottom of the sidebar -->
@@ -52,14 +98,15 @@
                         <TextBlock Text="Firmware &amp; Updates" FontWeight="SemiBold"/>
                     </DockPanel>
                 </ToggleButton>
-                <!-- button test for pads in Xbox mode -->
-                <ToggleButton DockPanel.Dock="Bottom" Classes="quiet" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                              Margin="0,12,0,0" Padding="10,8" IsChecked="{Binding ShowPadTest}" IsVisible="{Binding PadTest.HasPad}"
-                              ToolTip.Tip="Prüft alle Tasten und Sticks. Einstellen lässt sich dieser Controller nicht.">
-                    <TextBlock Text="{Binding PadTest.MenuText}" FontWeight="SemiBold"/>
-                </ToggleButton>
                 <!-- device -->
-                <Border DockPanel.Dock="Top" Classes="card" Padding="14" Margin="0,0,0,20">
+                <Button DockPanel.Dock="Top" Classes="quiet" Command="{Binding ToggleMenuCommand}" Margin="0,0,0,12" Padding="10,8"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Path Classes="ico sm" Data="{StaticResource IcoMenu}"/>
+                        <TextBlock Text="Menü" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Border DockPanel.Dock="Top" Classes="card" Padding="14" Margin="0,0,0,20" IsVisible="{Binding IsConnected}">
                     <StackPanel Spacing="12">
                         <Grid ColumnDefinitions="Auto,*">
                             <Border Width="42" Height="42" CornerRadius="10" Background="#262a30"
@@ -86,7 +133,7 @@
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                 Content="Controller freigeben"
                                 ToolTip.Tip="Einstellungsmodus beenden – der Ultimate ist danach wieder ein normales Gamepad"/>
-                        <Button Command="{Binding ReadDeviceCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        <Button Command="{Binding ReadDeviceCommand}" IsVisible="{Binding ShowProfiles}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                 ToolTip.Tip="Profile und Einstellungen neu vom Controller laden">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <Path Classes="ico sm" Data="{StaticResource IcoRefresh}"/>
@@ -97,7 +144,7 @@
                 </Border>
 
                 <!-- write / revert -->
-                <StackPanel DockPanel.Dock="Bottom" Spacing="6" IsVisible="{Binding Loaded}" Margin="0,12,0,0">
+                <StackPanel DockPanel.Dock="Bottom" Spacing="6" IsVisible="{Binding ShowEditor}" Margin="0,12,0,0">
                     <Button Classes="primary" Command="{Binding SaveProfileCommand}"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                             ToolTip.Tip="Schreibt das ausgewählte Profil auf den Controller (vorher wird ein Backup angelegt)">
@@ -116,11 +163,11 @@
                     </Button>
                 </StackPanel>
 
-                <TextBlock DockPanel.Dock="Top" Classes="section" Text="Profile" Margin="2,0,0,8"/>
+                <TextBlock DockPanel.Dock="Top" Classes="section" Text="Profile" IsVisible="{Binding ShowProfiles}" Margin="2,0,0,8"/>
                 <!-- factory default: not editable, but shown so it is clear what the pad runs -->
                 <Border DockPanel.Dock="Top" Margin="0,0,0,6" Padding="10,9,4,9" CornerRadius="8"
                         Background="Transparent" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
-                        IsVisible="{Binding Loaded}"
+                        IsVisible="{Binding ShowEditor}"
                         ToolTip.Tip="Die Werksbelegung des Controllers. Sie lässt sich nicht bearbeiten. Mit der Profiltaste am Controller schaltest du zwischen ihr und deinen Profilen um.">
                     <Grid ColumnDefinitions="Auto,*">
                         <Border Classes="slotbadge" VerticalAlignment="Center">
@@ -136,8 +183,8 @@
                         </StackPanel>
                     </Grid>
                 </Border>
-                <ListBox Classes="slots" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}"
-                         IsEnabled="{Binding Loaded}">
+                <ListBox Classes="slots" IsVisible="{Binding ShowProfiles}" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}"
+                         IsEnabled="{Binding ShowEditor}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ProfileEditorViewModel">
                             <Grid ColumnDefinitions="Auto,*,Auto" Margin="10,9,4,9">
@@ -178,13 +225,14 @@
         <Panel Grid.Column="1" IsVisible="{Binding ShowFirmware}">
             <views:FirmwarePage DataContext="{Binding Firmware}"/>
         </Panel>
+        <views:HomePage Grid.Column="1" IsVisible="{Binding ShowHome}"/>
         <Panel Grid.Column="1" IsVisible="{Binding ShowPadTest}">
             <views:PadTestPage DataContext="{Binding PadTest}"/>
         </Panel>
         <DockPanel Grid.Column="1" IsVisible="{Binding ShowMain}">
             <!-- tab bar -->
             <Border DockPanel.Dock="Top" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="16,10,16,0">
-                <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" IsEnabled="{Binding Loaded}">
+                <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" IsVisible="{Binding ShowProfiles}" IsEnabled="{Binding ShowEditor}">
                     <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsMapping}" Content="Belegung" Tag="{StaticResource IcoMapping}"/>
                     <RadioButton Classes="nav" GroupName="nav" IsVisible="{Binding CanMacros}" IsChecked="{Binding IsMacros}" Content="Makros" Tag="{StaticResource IcoMacros}"/>
                     <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsSticks}" Content="Sticks" Tag="{StaticResource IcoSticks}"/>
@@ -196,7 +244,7 @@
 
             <!-- empty state until the controller has been read -->
             <Panel>
-            <Panel IsVisible="{Binding !Loaded}">
+            <Panel IsVisible="{Binding !ShowEditor}">
             <!-- other controllers: display only -->
             <ScrollViewer IsVisible="{Binding HasOtherPad}">
                 <StackPanel Margin="24,20" Spacing="12" MaxWidth="760">
@@ -234,7 +282,7 @@
                 </Border>
                 <TextBlock Classes="h1" Text="{Binding DeviceTitle}" HorizontalAlignment="Center"/>
                 <TextBlock Classes="dim" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"
-                           Text="Sobald der Controller verbunden ist, werden seine drei Profile gelesen. Geändert wird erst, wenn du speicherst."/>
+                           Text="Hier werden die drei Profile des Controllers gelesen. Geändert wird erst, wenn du speicherst."/>
                 <Button Classes="primary" Command="{Binding OpenUltimateCommand}" HorizontalAlignment="Center" Padding="20,0" Margin="0,8,0,0"
                         IsVisible="{Binding UltimateWaiting}" Content="Ultimate einstellen"/>
                 <Button Classes="primary" Command="{Binding ReadDeviceCommand}" HorizontalAlignment="Center" Padding="20,0" Margin="0,8,0,0"
@@ -244,16 +292,10 @@
                         <TextBlock Text="Vom Controller lesen" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-                <Button Classes="primary" Command="{Binding OpenPadTestCommand}" HorizontalAlignment="Center" Padding="20,0" Margin="0,8,0,0"
-                        IsVisible="{Binding PadTest.HasPad}" Content="{Binding PadTest.MenuText}"/>
-                <TextBlock Classes="dim small" Margin="0,20,0,0" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"
-                           Text="Anderer 8BitDo-Controller, der hier nicht erkannt wird?"/>
-                <Button Click="OnDiagnose" HorizontalAlignment="Center" Content="Diagnose-Datei erstellen …"
-                        ToolTip.Tip="Liest nur. Die Datei kannst du über GitHub einschicken, damit der Controller eingebaut werden kann."/>
             </StackPanel>
             </Panel>
 
-            <Panel IsVisible="{Binding Loaded}">
+            <Panel IsVisible="{Binding ShowEditor}">
             <DockPanel DataContext="{Binding SelectedProfile}" x:DataType="vm:ProfileEditorViewModel">
                 <!-- profile heading -->
                 <DockPanel Name="Heading" DockPanel.Dock="Top">
@@ -295,9 +337,10 @@
         <Border Grid.Column="1" Grid.Row="1" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0"
                 Background="{StaticResource SideBrush}" Padding="24,7">
             <DockPanel>
-                <Ellipse Classes="dot" Width="6" Height="6" Margin="0,0,8,0" Classes.on="{Binding Loaded}" Classes.warn="{Binding Busy}"/>
+                <Ellipse Classes="dot" Width="6" Height="6" Margin="0,0,8,0" Classes.on="{Binding IsConnected}" Classes.warn="{Binding Busy}"/>
                 <TextBlock Classes="dim small" Text="{Binding Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
     </Grid>
+    </SplitView>
 </Window>

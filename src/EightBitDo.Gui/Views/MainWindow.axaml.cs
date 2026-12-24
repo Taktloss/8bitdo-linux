@@ -20,7 +20,7 @@ public partial class MainWindow : Window
         Closed += (_, _) => (DataContext as MainWindowViewModel)?.OnExit();
         DataContextChanged += (_, _) =>
         {
-            if (DataContext is MainWindowViewModel vm) vm.Firmware.Confirm = Confirm;
+            if (DataContext is MainWindowViewModel vm) vm.Firmware.Confirm = vm.Confirm = Confirm;
         };
     }
 
@@ -32,7 +32,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Collect → save where the user wants → open the GitHub form. The user attaches the file; nothing is uploaded here.</summary>
-    private async void OnDiagnose(object? sender, RoutedEventArgs e)
+    internal async void OnDiagnose(object? sender, RoutedEventArgs e)
     {
         try
         {
@@ -56,6 +56,12 @@ public partial class MainWindow : Window
         {
             Vm.Status = "Diagnose fehlgeschlagen: " + ex.Message;
         }
+    }
+
+    private void OnMenuDiagnose(object? sender, RoutedEventArgs e)
+    {
+        Vm.MenuOpen = false;
+        OnDiagnose(sender, e);
     }
 
     /// <summary>Menu items carry their profile in Tag; select it so the actions act on that slot.</summary>

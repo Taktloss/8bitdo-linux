@@ -12,18 +12,17 @@ public sealed record PadProfileText(string Title, string Lines);
 public partial class MainWindowViewModel
 {
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasOtherPad), nameof(IsConnected), nameof(OtherPadTitle), nameof(OtherPadInfo), nameof(OtherPadProfiles))]
+    [NotifyPropertyChangedFor(nameof(HasOtherPad), nameof(OtherPadTitle), nameof(OtherPadInfo), nameof(OtherPadProfiles))]
     [NotifyCanExecuteChangedFor(nameof(SaveOtherPadCommand))]
     private PadSnapshot? _otherPad;
 
     public bool HasOtherPad => OtherPad != null;
-    public bool IsConnected => HasDevice || HasOtherPad || PadTest.HasPad;
 
     partial void OnOtherPadChanged(PadSnapshot? value)
     {
-        if (SelectedDevice != null) return;
-        DeviceTitle = value?.Model.Name ?? "Kein Controller verbunden";
-        DeviceDetails = value != null ? "Nur Anzeige – es wird nichts geschrieben" : "Pro 3: Receiver einstecken, Pad an · Ultimate: per USB-Kabel anschließen";
+        if (value == null) return;
+        DeviceTitle = value.Model.Name;
+        DeviceDetails = "Nur Anzeige – es wird nichts geschrieben";
     }
 
     public string OtherPadTitle => OtherPad?.Model.Name ?? "";
@@ -39,12 +38,10 @@ public partial class MainWindowViewModel
     /// <summary>EIGHTBITDO_DEMO_PAD=1: made-up pad instead of real devices, to look at this page without the hardware.</summary>
     private static readonly bool DemoPad = Environment.GetEnvironmentVariable("EIGHTBITDO_DEMO_PAD") == "1";
 
-    private void ShowDemoPad()
+    private static List<ConnectedPad> DemoPads()
     {
-        if (OtherPad != null) return;
-        OtherPad = ReadOnlyPad.Demo();
-        PadTest.ShowDemo();
-        Status = "Beispieldaten – echte Geräte werden nicht angesprochen";
+        static HidrawInfo Hid(ushort pid, string name) => new("/demo/" + name, 0x2DC8, pid, name, []);
+        return ConnectedPad.List([Hid(0x6012, "Ultimate 2"), Hid(0x3109, "Ultimate Wireless Controller")], false, [new XboxModePad("", "SF30 Pro")]);
     }
 
     private string? _otherPath;
@@ -52,10 +49,11 @@ public partial class MainWindowViewModel
     private bool _otherReading;
 
     /// <summary>Runs on every hotplug tick; a receiver whose pad is still off is asked again every 10 s.</summary>
-    private void RefreshOtherPad(bool mainDevice)
+    private void RefreshOtherPad()
     {
+        if (DemoPad) { OtherPad = Current?.Kind == PadKind.ReadOnly ? OtherPad ?? ReadOnlyPad.Demo() : null; return; }
         if (_otherReading) return;
-        var info = mainDevice ? null : ReadOnlyPad.Candidates().FirstOrDefault();
+        var info = Current?.Kind == PadKind.ReadOnly ? Current.Hid : null;
         if (info?.DevicePath != _otherPath) { OtherPad = null; _otherPath = info?.DevicePath; _otherRetry = default; }
         if (info == null || OtherPad != null || DateTime.UtcNow < _otherRetry) return;
         _otherRetry = DateTime.UtcNow.AddSeconds(10);

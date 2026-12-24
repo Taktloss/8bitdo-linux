@@ -5,8 +5,8 @@ namespace EightBitDo.Hid;
 /// with START+X. It has no config interface; only the USB manufacturer string tells who made it.
 /// </summary>
 /// <param name="Name">Model without the brand, e.g. "SF30 Pro".</param>
-/// <param name="Version">USB device version as the pad reports it, e.g. "1.14" (matches its firmware).</param>
-public sealed record XboxModePad(string EventPath, string Name, string? Version)
+/// <remarks>bcdDevice is no firmware version: it is 0x0114 for every pad in this mode, copied from Microsoft's.</remarks>
+public sealed record XboxModePad(string EventPath, string Name)
 {
     private const string Brand = "8bitdo";
 
@@ -14,9 +14,12 @@ public sealed record XboxModePad(string EventPath, string Name, string? Version)
     public bool NintendoLetters => Name.Contains("SF30", StringComparison.OrdinalIgnoreCase)
                                    || Name.Contains("SN30", StringComparison.OrdinalIgnoreCase);
 
-    public static XboxModePad? Find(string sysClass = "/sys/class/input")
+    public static XboxModePad? Find(string sysClass = "/sys/class/input") => FindAll(sysClass).FirstOrDefault();
+
+    public static List<XboxModePad> FindAll(string sysClass = "/sys/class/input")
     {
-        if (!Directory.Exists(sysClass)) return null;
+        var found = new List<XboxModePad>();
+        if (!Directory.Exists(sysClass)) return found;
         foreach (var dir in Directory.GetDirectories(sysClass, "event*").OrderBy(d => d.Length).ThenBy(d => d))
         {
             try
@@ -31,12 +34,12 @@ public sealed record XboxModePad(string EventPath, string Name, string? Version)
                 if (!maker.StartsWith(Brand, StringComparison.OrdinalIgnoreCase)) continue;
                 var name = maker[Brand.Length..].Trim();
                 if (name == "") name = Read(usb, "product") is { Length: > 0 } p ? p : "Controller";
-                return new XboxModePad("/dev/input/" + ev.Name, name, FormatVersion(Read(usb, "bcdDevice")));
+                found.Add(new XboxModePad("/dev/input/" + ev.Name, name));
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
-        return null;
+        return found;
     }
 
     private static string? Read(DirectoryInfo dir, string file)
@@ -44,8 +47,4 @@ public sealed record XboxModePad(string EventPath, string Name, string? Version)
         var path = Path.Combine(dir.FullName, file);
         return File.Exists(path) ? File.ReadAllText(path).Trim() : null;
     }
-
-    /// <summary>bcdDevice "0114" → "1.14"</summary>
-    private static string? FormatVersion(string? bcd) =>
-        bcd is { Length: 4 } && int.TryParse(bcd[..2], out var major) ? $"{major}.{bcd[2..]}" : null;
 }
