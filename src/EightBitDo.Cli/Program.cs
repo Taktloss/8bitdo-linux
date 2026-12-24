@@ -43,7 +43,7 @@ const string Usage = """
       fw bootprobe [SEKUNDEN]   nur lesend: wartet auf den Bootloader (L1+R1+Start beim Einstecken), zeigt
                                 Kennung und Deskriptor und fragt die Ziel-PID ab
 
-    Bei Receiver + Kabel gleichzeitig: --geraet receiver | kabel | /dev/hidrawN wählt das Gerät.
+    Bei mehreren Controllern gleichzeitig: --geraet receiver | kabel | ultimate | /dev/hidrawN wählt das Gerät.
     Vor jedem Schreiben wird automatisch gesichert nach ~/.local/share/8bitdo-linux/backups.
     """;
 
@@ -51,14 +51,16 @@ var a = args.ToList();
 bool apply = a.Remove("--apply");
 bool experimental = a.Remove("--experimentell");
 var parts = Pro3Parts.All;
-int ti = a.IndexOf("--teile");
-if (ti >= 0 && ti + 1 < a.Count) { parts = Pro3ProfileJson.ParseParts(a[ti + 1]); a.RemoveRange(ti, 2); }
-int gi = a.IndexOf("--geraet");
-if (gi >= 0 && gi + 1 < a.Count) { Pro3Device.Preferred = a[gi + 1]; a.RemoveRange(gi, 2); }
-string cmd = a.Count > 0 ? a[0] : "help";
+string cmd = "help";
 
 try
 {
+    if (TakeOption(a, "--teile") is { } list) parts = Pro3ProfileJson.ParseParts(list);
+    if (TakeOption(a, "--geraet") is { } which) Pro3Device.Preferred = which;
+    // a mistyped option must not end up as a file name or be ignored
+    if (a.FirstOrDefault(x => x.StartsWith("--") && x is not ("--version" or "--help" or "--demo" or "--bleiben" or "--zweit" or "--ohne-receiver")) is { } unknown)
+        throw new ArgumentException($"Option „{unknown}“ unbekannt – siehe 8bitdo-cli help");
+    if (a.Count > 0) cmd = a[0];
     switch (cmd)
     {
         case "version" or "--version":
@@ -95,7 +97,7 @@ try
             try
             {
                 var cfg = dev.ReadConfig();
-                Console.WriteLine($"Gesichert: {Backups.Save(cfg.ToArray(), "ultimate")}");
+                Console.WriteLine($"Gesichert: {Backups.Save(dev)}");
                 Show(cfg);
             }
             finally
@@ -111,8 +113,9 @@ try
         }
         case "diagnose":
         {
-            if (a.Count > 2 && a[1] == "zeigen")
+            if (a.Count > 1 && a[1] == "zeigen")
             {
+                if (a.Count < 3) throw new ArgumentException("Datei fehlt: diagnose zeigen DATEI");
                 foreach (var line in Diagnostics.FromJson(File.ReadAllText(a[2])).Analyse()) Console.WriteLine(line);
                 return 0;
             }
@@ -165,7 +168,7 @@ try
         case "show":
         {
             Pro3Config cfg;
-            if (a.Count > 1) cfg = new Pro3Config(File.ReadAllBytes(a[1]));
+            if (a.Count > 1) cfg = ConfigBackup.Parse(File.ReadAllBytes(a[1])).Config;
             else { using var dev = Pro3Device.OpenFirst(); cfg = dev.ReadConfig(); }
             Show(cfg);
             return 0;
@@ -173,23 +176,32 @@ try
         case "backup":
         {
             using var dev = Pro3Device.OpenFirst();
-            var img = dev.ReadConfig().ToArray();
+            var backup = dev.ReadBackup(allowMissingMacros: true);
             string path;
-            if (a.Count > 1) File.WriteAllBytes(path = a[1], img);
-            else path = Backups.Save(img, dev.IsUltimate ? "ultimate" : "pro3");
+            if (a.Count > 1) File.WriteAllBytes(path = a[1], backup.ToBytes());
+            else path = Backups.Save(backup.ToBytes(), dev.IsUltimate ? "ultimate" : "pro3");
             Console.WriteLine($"Gesichert: {path}");
+            WarnMacros(backup, "ließen sich nicht lesen (Controller aus?) und fehlen in der Sicherung");
             return 0;
         }
         case "restore":
         {
             if (a.Count < 2) { Console.Error.WriteLine(Usage); return 1; }
-            var cfg = new Pro3Config(File.ReadAllBytes(a[1]));
+            // backups of the display-only pads have the same size, only the name tells them apart
+            if (PadModel.All.Any(m => Path.GetFileName(a[1]).StartsWith(m.Key + "_", StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("Diese Sicherung stammt von einem Controller, der hier nur angezeigt wird – sie wird nicht geschrieben");
+            var wanted = ConfigBackup.Parse(File.ReadAllBytes(a[1]));
             using var dev = Pro3Device.OpenFirst();
-            var backup = Backups.Save(dev.ReadConfig().ToArray(), dev.IsUltimate ? "ultimate" : "pro3");
-            Console.WriteLine($"Vorher gesichert: {backup}");
+            Console.WriteLine($"Gerät: {dev.Info}");
+            if (wanted.IsUltimate != dev.IsUltimate)
+                throw new InvalidOperationException($"Die Sicherung stammt von einem {(wanted.IsUltimate ? "Ultimate Bluetooth" : "Pro 3")}, das Gerät ist ein anderes");
+            Show(wanted.Config);
+            WarnMacros(wanted, "stehen nicht in dieser älteren Sicherung. Danach laufen dort die Schritte, die gerade auf dem Controller liegen");
+            if (wanted.IsOldUltimate) Console.WriteLine("⚠ Ältere Sicherung ohne Makros: Die Makros auf dem Controller bleiben, wie sie sind.");
             if (!apply) { Console.WriteLine("Trockenlauf – mit --apply wirklich schreiben."); return 0; }
-            dev.WriteConfig(cfg);
-            Console.WriteLine("✅ geschrieben und zurückgelesen (identisch bis auf cur_slot)");
+            Console.WriteLine($"Vorher gesichert: {Backups.Save(dev)}");
+            dev.Restore(wanted);
+            Console.WriteLine("✅ geschrieben und zurückgelesen (identisch bis auf cur_slot)" + (wanted.MissingMacros.Count > 0 ? " – Makros bitte prüfen" : ""));
             return 0;
         }
         case "export":
@@ -209,14 +221,18 @@ try
             var text = File.ReadAllText(a[2]);
             using var dev = Pro3Device.OpenFirst();
             var cfg = dev.ReadConfig();
-            // only the chosen parts replace what is on the device; a full file onto an empty slot = complete profile
+            // only the chosen parts replace what is on the device; on an empty slot the rest gets the defaults
             var existing = parts == Pro3Parts.All ? null : dev.ReadProfile(n, cfg);
-            var prof = existing == null ? Pro3ProfileJson.Deserialize(text) : Pro3ProfileJson.ApplyTo(existing, text, parts);
+            var prof = existing == null ? Pro3ProfileJson.Deserialize(text, dev.IsUltimate, parts) : Pro3ProfileJson.ApplyTo(existing, text, parts, dev.IsUltimate);
+            if (dev.IsUltimate && UltimateMacros.Problem(prof.Macros) is { } problem) throw new FormatException(problem);
+            var adapted = cfg.WithDeviceMode(n, prof);
+            if (adapted.Mode != prof.Mode) Console.WriteLine($"Modus {prof.Mode} aus der Datei wird {adapted.Mode}: Der Modus gilt für alle Profile zusammen.");
+            prof = adapted;
             var preview = new Pro3Config(cfg.ToArray());
             preview.SetProfile(n, prof);
             Show(preview, n);
             if (!apply) { Console.WriteLine("Trockenlauf – mit --apply wirklich schreiben."); return 0; }
-            Console.WriteLine($"Vorher gesichert: {Backups.Save(cfg.ToArray(), dev.IsUltimate ? "ultimate" : "pro3")}");
+            Console.WriteLine($"Vorher gesichert: {Backups.Save(dev)}");
             dev.WriteProfile(n, prof);
             Console.WriteLine($"✅ Profil {n + 1} geschrieben und zurückgelesen" +
                               (prof.Macros.Count > 0 ? $" (inkl. {prof.Macros.Count} Makro(s))" : ""));
@@ -230,7 +246,7 @@ try
             return Fw(a.Skip(1).ToList(), apply);
         case "gamepad":
         {
-            double secs = a.Count > 1 && double.TryParse(a[1], System.Globalization.CultureInfo.InvariantCulture, out var gs) ? gs : 10;
+            double secs = Seconds(a, 10);
             var path = EightBitDo.Hid.GamepadEvdev.Find() ?? EightBitDo.Hid.XboxModePad.Find()?.EventPath ?? throw new InvalidOperationException("Kein 8BitDo-Gamepad unter /dev/input gefunden");
             using var pad = EightBitDo.Hid.GamepadEvdev.Open(path);
             Console.WriteLine($"{path} – {secs:0} s, Tasten drücken …");
@@ -247,7 +263,7 @@ try
         }
         case "record":
         {
-            double secs = a.Count > 1 && double.TryParse(a[1], System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 10;
+            double secs = Seconds(a, 10);
             using var dev = Pro3Device.OpenFirst();
             var rec = new MacroRecorder();
             Console.Error.WriteLine($"Aufnahme {secs:0.#} s – Tasten am Controller drücken (Enter beendet) …");
@@ -291,6 +307,30 @@ catch (Exception e) when (e is IOException or InvalidDataException or ArgumentEx
     return 2;
 }
 
+/// <summary>Removes "--name VALUE" and returns the value; an option without one is an error.</summary>
+static string? TakeOption(List<string> a, string name)
+{
+    int i = a.IndexOf(name);
+    if (i < 0) return null;
+    if (i + 1 >= a.Count || a[i + 1].StartsWith("--")) throw new ArgumentException($"Nach {name} fehlt die Angabe");
+    var value = a[i + 1];
+    a.RemoveRange(i, 2);
+    return value;
+}
+
+/// <summary>"2.5" and "2,5" are both two and a half seconds.</summary>
+static double Seconds(List<string> a, double standard)
+{
+    if (a.Count < 2) return standard;
+    return double.TryParse(a[1].Replace(',', '.'), System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var v) && v > 0
+        ? v : throw new ArgumentException($"„{a[1]}“ ist keine Zeit in Sekunden");
+}
+
+static void WarnMacros(ConfigBackup b, string text)
+{
+    if (b.MissingMacros.Count > 0) Console.WriteLine($"⚠ Makro-Schritte von {string.Join(", ", b.MissingMacros)} {text}.");
+}
+
 static int ProfileArg(List<string> a)
 {
     if (a.Count < 2 || !int.TryParse(a[1], out int n) || n is < 1 or > 3)
@@ -331,7 +371,7 @@ static int Fw(List<string> a, bool apply)
         case "info":
         {
             var t = Target(a.ElementAtOrDefault(2) ?? "pro3");
-            var fw = FirmwareFile.Parse(File.ReadAllBytes(a[1]), t);
+            var fw = FirmwareFile.Parse(File.ReadAllBytes(a.ElementAtOrDefault(1) ?? throw new ArgumentException("fw info DATEI [GERÄT]")), t);
             Console.WriteLine($"{t}, {fw.Length} Byte{(fw.VersionText is { } v ? $", Version {v}" : "")}");
             foreach (var img in fw.Images)
                 Console.WriteLine($"  PID 0x{img.Pid:X4}  ver 0x{img.Version:X}  addr 0x{img.Address:X8}  {img.Size} Byte ab Datei-Offset 0x{img.FileOffset:X}");
@@ -339,7 +379,7 @@ static int Fw(List<string> a, bool apply)
         }
         case "simulate":
         {
-            var fw = FirmwareFile.Parse(File.ReadAllBytes(a[1]), FirmwareTarget.Pro3);
+            var fw = FirmwareFile.Parse(File.ReadAllBytes(a.ElementAtOrDefault(1) ?? throw new ArgumentException("fw simulate DATEI")), FirmwareTarget.Pro3);
             foreach (var boot in new[] { false, true })
             {
                 var dev = new SimulatedPro3(boot);
@@ -371,7 +411,7 @@ static int Fw(List<string> a, bool apply)
         case "probe":
         {
             // read-only: pause input reports, CRC query of the first 4 KiB block, resume reports
-            var info = Pro3Device.Find().FirstOrDefault() ?? throw new InvalidOperationException("kein Pro 3 gefunden");
+            var info = Pro3Device.Pick(Pro3Device.Find().Where(Pro3Device.IsPro3).ToList(), Pro3Device.Preferred);
             Console.WriteLine($"Gerät: {info}");
             using var hid = new EightBitDo.Hid.HidrawDevice(info.DevicePath);
             var link = new HidBootLink(hid, bootMode: false, trace: m => Console.WriteLine("  " + m), rawTrace: m => Console.WriteLine("    " + m));
@@ -409,7 +449,7 @@ static int Fw(List<string> a, bool apply)
             // read-only: CRC of every main-image block vs. file; survives a resetting device by retrying across reconnects
             var fw = FirmwareFile.Parse(File.ReadAllBytes(a.ElementAtOrDefault(1) ?? throw new ArgumentException("fw verify DATEI [--zweit]")), FirmwareTarget.Pro3);
             bool second = a.Contains("--zweit");
-            var img = second ? fw.Secondary : fw.Main;
+            var img = second ? fw.Secondary ?? throw new InvalidDataException("Die Datei hat kein Zweit-Image") : fw.Main;
             uint baseAddr = second ? Pro3Flasher.SecondaryBase : 0;
             int blocks = (img.Size + Pro3Flasher.Block - 1) / Pro3Flasher.Block;
             var got = new ushort?[blocks];
@@ -417,24 +457,33 @@ static int Fw(List<string> a, bool apply)
             int windows = 0;
             while (got.Any(g => g == null) && sw.Elapsed.TotalSeconds < 60)
             {
-                var info = Pro3Device.Find().FirstOrDefault();
-                if (info == null) { Thread.Sleep(100); continue; }
+                HidrawInfo info;
+                try { info = Pro3Device.Pick(Pro3Device.Find().Where(Pro3Device.IsPro3).ToList(), Pro3Device.Preferred); }
+                catch (IOException) { Thread.Sleep(100); continue; }   // not there right now
                 windows++;
                 try
                 {
                     using var hid = new EightBitDo.Hid.HidrawDevice(info.DevicePath);
                     var link = new HidBootLink(hid, bootMode: false);
-                    if (!link.PauseReports()) continue;
-                    for (int b = 0; b < blocks; b++)
+                    try
                     {
-                        if (got[b] != null) continue;
-                        var q = new byte[12];
-                        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(q, baseAddr + (uint)(b * Pro3Flasher.Block));
-                        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(q.AsSpan(4), Pro3Flasher.Block);
-                        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(q.AsSpan(8), Pro3Flasher.Block);
-                        var r = link.Exchange(new BootRequest(BootCmd.Crc, Param: 12, Data: q));
-                        if (r is { Status: 0, Data.Length: >= 2 }) got[b] = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(r.Data);
-                        else break;
+                        if (!link.PauseReports()) continue;
+                        for (int b = 0; b < blocks; b++)
+                        {
+                            if (got[b] != null) continue;
+                            var q = new byte[12];
+                            System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(q, baseAddr + (uint)(b * Pro3Flasher.Block));
+                            System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(q.AsSpan(4), Pro3Flasher.Block);
+                            System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(q.AsSpan(8), Pro3Flasher.Block);
+                            var r = link.Exchange(new BootRequest(BootCmd.Crc, Param: 12, Data: q));
+                            if (r is { Status: 0, Data.Length: >= 2 }) got[b] = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(r.Data);
+                            else break;
+                        }
+                    }
+                    finally
+                    {
+                        // without this the pad sends no input until it reconnects
+                        hid.Write(EightBitDo.Protocol.Frame.Plain(EightBitDo.Protocol.Cmd.ReportState, EightBitDo.Protocol.Cmd.ReportsResume));
                     }
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or TimeoutException) { Thread.Sleep(100); }
@@ -483,7 +532,7 @@ static int Fw(List<string> a, bool apply)
         }
         case "bootprobe":
         {
-            double secs = a.Count > 1 && double.TryParse(a[1], System.Globalization.CultureInfo.InvariantCulture, out var bs) ? bs : 90;
+            double secs = Seconds(a, 90);
             Console.WriteLine($"Warte bis {secs:0} s auf 2dc8:3208 (L1 + R1 + Start halten und USB-Kabel einstecken) …");
             var sw = System.Diagnostics.Stopwatch.StartNew();
             List<EightBitDo.Hid.HidrawInfo> boot = [];

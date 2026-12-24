@@ -27,7 +27,9 @@ public sealed class AdvanceClient : IDisposable
     public void Send(byte[] frame) => _io.Write(frame);
 
     /// <summary>Waits for a response with the given cmd; other reports (e.g. gamepad input) are skipped.</summary>
-    public Response? Receive(ushort cmd, int timeoutMs = 300)
+    public Response? Receive(ushort cmd, int timeoutMs = 300) => Receive(cmd, _ => true, timeoutMs);
+
+    private Response? Receive(ushort cmd, Func<Response, bool> accept, int timeoutMs)
     {
         long deadline = Environment.TickCount64 + timeoutMs;
         while (true)
@@ -37,8 +39,32 @@ public sealed class AdvanceClient : IDisposable
             int n = _io.Read(_rx, left);
             if (n == 0) return null;
             var r = Response.TryParse(_rx.AsSpan(0, n));
-            if (r is { Kind: 4 } resp && resp.Cmd == cmd) return resp;
+            if (r is { Kind: 4 } resp && resp.Cmd == cmd && accept(resp)) return resp;
         }
+    }
+
+    /// <summary>
+    /// Waits for the answer to exactly this block. Devices echo total and offset (verified on the Pro 3 receiver and in the
+    /// captures of Pro 3 and Ultimate), so a late answer to an earlier request, or one to another program, is skipped instead
+    /// of ending up at the wrong place. A device that leaves both fields 0 does not echo; its answer is taken as it comes.
+    /// </summary>
+    public Response? ReceiveBlock(ushort cmd, uint total, uint offset, int timeoutMs = 300) =>
+        Receive(cmd, r => (r.Total, r.Offset) == (total, offset) || (r.Total, r.Offset) == (0u, 0u), timeoutMs);
+
+    /// <summary>The echo of the macro commands is only confirmed for the first macro block: after this many tries
+    /// without a matching answer any answer that comes after emptying the queue counts (writes are read back anyway).</summary>
+    private const int StrictTries = 2;
+
+    private Response? TransferBlock(byte[] frame, ushort cmd, uint total, uint offset, int timeoutMs, int retries)
+    {
+        for (int i = 0; i < retries; i++)
+        {
+            bool strict = i < StrictTries && i < retries - 1;
+            if (!strict) Drain();
+            Send(frame);
+            if ((strict ? ReceiveBlock(cmd, total, offset, timeoutMs) : Receive(cmd, timeoutMs)) is { } r) return r;
+        }
+        return null;
     }
 
     public Response? Transfer(byte[] frame, ushort cmd, int timeoutMs = 300, int retries = 5)
@@ -112,14 +138,14 @@ public sealed class AdvanceClient : IDisposable
         {
             int want = Math.Min(Frame.MaxPayload, total - pos);
             Send(Frame.Request(Cmd.ReadConfig, 0, default, (uint)total, (uint)pos, lengthField: (ushort)want));
-            var r = Receive(Cmd.ReadConfig);
+            var r = ReceiveBlock(Cmd.ReadConfig, (uint)total, (uint)pos);
             if (r is not { } d || d.Data.Length == 0)
             {
                 if (++fails >= 30) throw new IOException($"Config lesen: keine Antwort bei 0x{pos:x}");
                 continue;
             }
             fails = 0;
-            int n = Math.Min(d.Data.Length, total - pos);
+            int n = Math.Min(d.Data.Length, want);
             d.Data.AsSpan(0, n).CopyTo(buf.AsSpan(pos));
             pos += n;
         }
@@ -128,10 +154,10 @@ public sealed class AdvanceClient : IDisposable
 
     // ---------------------------------------------------------------- write commands
 
-    /// <summary>cmd 0x0001: writes a range of the config record (call inside <see cref="PauseReports"/>, then <see cref="Commit"/>).</summary>
     /// <summary>Bytes per write chunk; 44 with the length-byte framing (<see cref="LengthPrefixTransport"/>).</summary>
     public int ChunkSize { get; init; } = Frame.MaxPayload;
 
+    /// <summary>cmd 0x0001: writes a range of the config record (call inside <see cref="PauseReports"/>, then <see cref="Commit"/>).</summary>
     public void WriteConfig(int offset, ReadOnlySpan<byte> data, int total)
     {
         int pos = 0;
@@ -142,10 +168,11 @@ public sealed class AdvanceClient : IDisposable
             for (int attempt = 0; attempt < 30 && ack == null; attempt++)
             {
                 Send(Frame.Request(Cmd.WriteConfig, 0, chunk, (uint)total, (uint)(offset + pos)));
-                ack = Receive(Cmd.WriteConfig, 500);
+                ack = ReceiveBlock(Cmd.WriteConfig, (uint)total, (uint)(offset + pos), 500);
             }
             if (ack is not { } a) throw new IOException($"kein Ack für Chunk @0x{offset + pos:x}");
             if (a.Length == 0) throw new IOException($"Gerät hat 0 Byte @0x{offset + pos:x} akzeptiert");
+            if (a.Length > chunk.Length) throw new IOException($"unerwartete Bestätigung @0x{offset + pos:x}");
             pos += a.Length;
             Thread.Sleep(10);
         }
@@ -167,7 +194,7 @@ public sealed class AdvanceClient : IDisposable
     {
         var f = Frame.Request(Cmd.EraseMacro, sub, default, 0, (uint)(macroIndex * MacroBlockSize),
             lengthField: MacroBlockSize, crcField: 0);
-        if (Transfer(f, Cmd.EraseMacro, 3000, 2) == null) throw new IOException("EraseMacro: kein Ack");
+        if (TransferBlock(f, Cmd.EraseMacro, 0, (uint)(macroIndex * MacroBlockSize), 3000, 2) == null) throw new IOException("EraseMacro: kein Ack");
     }
 
     /// <summary>cmd 0x0103: writes macro step data (zero-padded to 32 bytes) and commits.</summary>
@@ -179,8 +206,9 @@ public sealed class AdvanceClient : IDisposable
         while (pos < data.Length)
         {
             var chunk = data.AsSpan(pos, Math.Min(32, data.Length - pos));
-            var ack = Transfer(Frame.Request(Cmd.WriteMacro, sub, chunk, (uint)((b + data.Length) & 0xFFFF), (uint)(b + pos)),
-                Cmd.WriteMacro, 1000, 30) ?? throw new IOException($"WriteMacro: kein Ack bei 0x{b + pos:x}");
+            uint total = (uint)((b + data.Length) & 0xFFFF);
+            var ack = TransferBlock(Frame.Request(Cmd.WriteMacro, sub, chunk, total, (uint)(b + pos)),
+                Cmd.WriteMacro, total, (uint)(b + pos), 1000, 30) ?? throw new IOException($"WriteMacro: kein Ack bei 0x{b + pos:x}");
             pos += ack.Length > 0 ? ack.Length : chunk.Length;
         }
         Commit();
@@ -193,15 +221,17 @@ public sealed class AdvanceClient : IDisposable
         int b = macroIndex * MacroBlockSize, pos = 0, fails = 0;
         while (pos < length)
         {
+            if (fails >= StrictTries) Drain();
             int want = Math.Min(32, length - pos);
             Send(Frame.Request(Cmd.ReadMacro, sub, default, (uint)(b + length), (uint)(b + pos), lengthField: (ushort)want));
-            var r = Receive(Cmd.ReadMacro);
+            var r = fails < StrictTries ? ReceiveBlock(Cmd.ReadMacro, (uint)(b + length), (uint)(b + pos)) : Receive(Cmd.ReadMacro);
             if (r is not { } d || d.Data.Length == 0)
             {
                 if (++fails >= 10) throw new IOException($"ReadMacro: keine Antwort bei 0x{pos:x}");
                 continue;
             }
-            int n = Math.Min(d.Data.Length, length - pos);
+            if (fails < StrictTries) fails = 0;     // else: does not echo, stay with the tolerant way
+            int n = Math.Min(d.Data.Length, want);
             d.Data.AsSpan(0, n).CopyTo(buf.AsSpan(pos));
             pos += n;
         }

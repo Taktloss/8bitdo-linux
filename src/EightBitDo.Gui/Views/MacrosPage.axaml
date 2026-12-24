@@ -332,7 +332,7 @@
                                                         </ItemsControl.ItemsPanel>
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate x:DataType="vm:StepKeyChip">
-                                                                <Button Classes="chip" Classes.on="{Binding IsOn}" Content="{Binding Text}"
+                                                                <Button Classes="chip" Classes.on="{Binding IsOn}" Content="{Binding Text}" Padding="0" FontSize="11"
                                                                         Command="{Binding Toggle}"
                                                                         CommandParameter="{Binding}"/>
                                                             </DataTemplate>

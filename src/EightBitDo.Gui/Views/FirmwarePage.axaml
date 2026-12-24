@@ -4,19 +4,19 @@
              x:Class="EightBitDo.Gui.Views.FirmwarePage" x:DataType="vm:FirmwareViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" Padding="24,20">
         <StackPanel MaxWidth="760" HorizontalAlignment="Left" Spacing="14">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <TextBlock Classes="dim small" Text="{Binding LastCheck}" VerticalAlignment="Center"/>
-                    <Button Command="{Binding RefreshInstalledCommand}" Content="Geräte neu lesen" IsEnabled="{Binding !Flashing}"/>
-                    <Button Classes="accent" Command="{Binding CheckNowCommand}" IsEnabled="{Binding !Checking}"
-                            Content="Jetzt suchen" ToolTip.Tip="Fragt den 8BitDo-Server nach neuer Firmware und GitHub nach einer neuen Programmversion (sonst automatisch einmal am Tag)"/>
-                </StackPanel>
+            <StackPanel Spacing="10">
                 <StackPanel Spacing="4">
                     <TextBlock Classes="h2" Text="Firmware &amp; Updates"/>
                     <TextBlock Classes="dim small" TextWrapping="Wrap"
                                Text="Neue Versionen werden automatisch einmal am Tag gesucht. Installiert wird nichts von selbst."/>
                 </StackPanel>
-            </DockPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding RefreshInstalledCommand}" Content="Geräte neu lesen" IsEnabled="{Binding !Flashing}"/>
+                    <Button Classes="accent" Command="{Binding CheckNowCommand}" IsEnabled="{Binding !Checking}"
+                            Content="Jetzt suchen" ToolTip.Tip="Fragt den 8BitDo-Server nach neuer Firmware und GitHub nach einer neuen Programmversion (sonst automatisch einmal am Tag)"/>
+                    <TextBlock Classes="dim small" Text="{Binding LastCheck}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </StackPanel>
             <Border Classes="card" Padding="16,14">
                 <StackPanel Spacing="6">
                     <CheckBox IsChecked="{Binding ExperimentalFlashing}" IsEnabled="{Binding !Flashing}"

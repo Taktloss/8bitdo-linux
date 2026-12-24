@@ -100,34 +100,38 @@ public static class Pro3ProfileJson
     }
 
     /// <summary>Full profile from a file; parts missing in the file get the defaults.</summary>
-    public static Pro3Profile Deserialize(string json)
+    public static Pro3Profile Deserialize(string json, bool ultimate = false, Pro3Parts parts = Pro3Parts.All)
     {
         var dto = Parse(json);
-        var mode = ModeOf(dto);
-        var basis = new Pro3Profile { Name = "", Mode = mode, Keys = Pro3Defaults.Keys(mode) };
-        return Apply(basis, dto, Pro3Parts.All);
+        var mode = ultimate ? UltimateDefaults.Mode : ModeOf(dto);
+        var basis = new Pro3Profile { Name = "", Mode = mode, Keys = DefaultKeys(mode, ultimate) };
+        if (ultimate) basis = basis with { LeftTrigger = UltimateDefaults.Trigger, RightTrigger = UltimateDefaults.Trigger };
+        return Apply(basis, dto, parts, ultimate);
     }
 
-    /// <summary>Copies the selected parts of the file onto <paramref name="target"/>; everything else stays.</summary>
-    public static Pro3Profile ApplyTo(Pro3Profile target, string json, Pro3Parts parts) => Apply(target, Parse(json), parts);
+    private static uint[] DefaultKeys(GamepadMode mode, bool ultimate) => ultimate ? UltimateDefaults.Keys() : Pro3Defaults.Keys(mode);
 
-    private static Pro3Profile Apply(Pro3Profile t, ProfileDto dto, Pro3Parts parts)
+    /// <summary>Copies the selected parts of the file onto <paramref name="target"/>; everything else stays.</summary>
+    public static Pro3Profile ApplyTo(Pro3Profile target, string json, Pro3Parts parts, bool ultimate = false) =>
+        Apply(target, Parse(json), parts, ultimate);
+
+    private static Pro3Profile Apply(Pro3Profile t, ProfileDto dto, Pro3Parts parts, bool ultimate)
     {
         parts &= PartsIn(dto);
         bool Has(Pro3Parts x) => (parts & x) != 0;
         if (Has(Pro3Parts.Name)) t = t with { Name = dto.Name! };
         if (Has(Pro3Parts.Mapping))
         {
-            var keys = Pro3Defaults.Keys(t.Mode);
+            var keys = DefaultKeys(t.Mode, ultimate);
             foreach (var (slot, output) in dto.Mapping!)
             {
-                if (!Enum.TryParse<Pro3KeySlot>(Alias(slot), true, out var s)) throw new FormatException($"Taste „{slot}“ unbekannt");
-                keys[(int)s] = Pro3Text.ParseButtons(output);
+                var s = Named<Pro3KeySlot>(Alias(slot)) ?? throw new FormatException($"Taste „{slot}“ unbekannt");
+                keys[(int)s] = Pro3Text.ParseButtons(output ?? throw new FormatException($"Taste „{slot}“ hat keinen Wert"));
             }
             t = t with { Keys = keys };
         }
         if (Has(Pro3Parts.Sticks))
-            t = t with { LeftStick = dto.LeftStick is { } l ? A(l) : t.LeftStick, RightStick = dto.RightStick is { } r ? A(r) : t.RightStick };
+            t = t with { LeftStick = dto.LeftStick is { } l ? A(l, 128) : t.LeftStick, RightStick = dto.RightStick is { } r ? A(r, 128) : t.RightStick };
         if (Has(Pro3Parts.Triggers))
             t = t with { LeftTrigger = dto.LeftTrigger is { } l ? A(l) : t.LeftTrigger, RightTrigger = dto.RightTrigger is { } r ? A(r) : t.RightTrigger };
         if (Has(Pro3Parts.Vibration))
@@ -142,28 +146,41 @@ public static class Pro3ProfileJson
         {
             var special = Pro3Special.None;
             foreach (var f in dto.Special!)
-                special |= Enum.TryParse<Pro3Special>(f, true, out var v) ? v : throw new FormatException($"Spezialfunktion „{f}“ unbekannt");
+                special |= Named<Pro3Special>(f) ?? throw new FormatException($"Spezialfunktion „{f}“ unbekannt");
             t = t with { Special = special };
         }
         if (Has(Pro3Parts.Macros))
         {
             if (dto.Macros!.Count > Pro3Layout.MacroSlots) throw new FormatException("höchstens 4 Makros");
+            if (dto.Macros.Any(m => m?.Name == null || m.Trigger == null || m.Steps == null || m.Steps.Contains(null!)))
+                throw new FormatException("Ein Makro in der Datei ist unvollständig");
             t = t with
             {
                 Macros = dto.Macros.Select(m => new Pro3Macro(m.Name,
-                    Enum.TryParse<Pro3MacroTrigger>(Alias(m.Trigger), true, out var tr) ? tr : throw new FormatException($"Makro-Auslöser „{m.Trigger}“ unbekannt (PR, PL, L4, R4)"),
+                    Named<Pro3MacroTrigger>(Alias(m.Trigger)) ?? throw new FormatException($"Makro-Auslöser „{m.Trigger}“ unbekannt (PR, PL, L4, R4)"),
                     Pro3Text.ParseSteps(string.Join('\n', m.Steps)),
                     m.Cycles == 0 ? Pro3Macro.Forever : m.Cycles, m.IntervalMs)).ToList(),
             };
+            if (t.Macros.Select(m => m.Trigger).Distinct().Count() != t.Macros.Count) throw new FormatException("Zwei Makros liegen auf derselben Taste");
         }
         return t;
     }
 
-    private static ProfileDto Parse(string json) =>
-        JsonSerializer.Deserialize<ProfileDto>(json, Opts) ?? throw new FormatException("leere JSON-Datei");
+    private static ProfileDto Parse(string json)
+    {
+        try { return JsonSerializer.Deserialize<ProfileDto>(json, Opts) ?? throw new FormatException("leere JSON-Datei"); }
+        catch (JsonException e)
+        {
+            throw new FormatException("Das ist keine gültige Profil-Datei" + (e.LineNumber is { } n ? $" (Zeile {n + 1}{(e.Path is { Length: > 1 } p ? $", {p[2..]}" : "")})" : ""), e);
+        }
+    }
+
+    /// <summary>Exactly one of the names; Enum.TryParse would also take any number and lists like "A,B".</summary>
+    private static T? Named<T>(string? s) where T : struct, Enum =>
+        Enum.GetNames<T>().FirstOrDefault(n => n.Equals(s?.Trim(), StringComparison.OrdinalIgnoreCase)) is { } name ? Enum.Parse<T>(name) : null;
 
     private static GamepadMode ModeOf(ProfileDto dto) =>
-        Enum.TryParse<GamepadMode>(dto.Mode, true, out var m) ? m : throw new FormatException($"Modus „{dto.Mode}“ unbekannt");
+        Named<GamepadMode>(dto.Mode) ?? throw new FormatException($"Modus „{dto.Mode}“ unbekannt");
 
     private static readonly (Pro3Parts Part, string Name)[] PartNameTable =
     [
@@ -194,7 +211,7 @@ public static class Pro3ProfileJson
                     : throw new FormatException($"Teil „{raw}“ unbekannt (name, mapping, sticks, triggers, vibration, special, macros)"),
             };
         }
-        return parts;
+        return parts != Pro3Parts.None ? parts : throw new FormatException("Keine Teile angegeben (name, mapping, sticks, triggers, vibration, special, macros)");
     }
 
     /// <summary>Names as printed on the Pro 3 (verified on the device 2026-12-05): back paddles PR = P1, PL = P2;
@@ -205,5 +222,6 @@ public static class Pro3ProfileJson
     };
 
     private static RangeDto R(AxisRange r) => new() { Start = r.Start, End = r.End };
-    private static AxisRange A(RangeDto r) => new(r.Start, r.End);
+    private static AxisRange A(RangeDto r, int max = 255) => r.Start <= r.End && r.End <= max ? new(r.Start, r.End)
+        : throw new FormatException($"Bereich {r.Start}–{r.End} geht nicht (0 bis {max}, Anfang vor Ende)");
 }

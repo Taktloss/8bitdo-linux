@@ -17,11 +17,26 @@ public partial class MainWindow : Window
         InitializeComponent();
         // narrower sidebar, gutters and picker on small windows so the pages keep their room
         SizeChanged += (_, e) => Classes.Set("compact", e.NewSize.Width < 1120);
+        Closing += OnClosing;
         Closed += (_, _) => (DataContext as MainWindowViewModel)?.OnExit();
         DataContextChanged += (_, _) =>
         {
             if (DataContext is MainWindowViewModel vm) vm.Firmware.Confirm = vm.Confirm = Confirm;
         };
+    }
+
+    private bool _mayClose, _asking;
+
+    private async void OnClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_mayClose || DataContext is not MainWindowViewModel vm) return;
+        e.Cancel = true;
+        if (_asking) return;
+        _asking = true;
+        try { _mayClose = await vm.PrepareCloseAsync(ask: e.CloseReason != WindowCloseReason.OSShutdown); }
+        catch (Exception ex) { vm.Status = "Beenden fehlgeschlagen: " + ex.Message; }
+        finally { _asking = false; }
+        if (_mayClose) Close();
     }
 
     private MainWindowViewModel Vm => (MainWindowViewModel)DataContext!;
@@ -205,7 +220,8 @@ public partial class MainWindow : Window
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
         };
         var yes = new Button { Content = yesText, Classes = { "accent" } };
-        var no = new Button { Content = "Abbrechen" };
+        yes.IsVisible = yesText != "";   // a notice has nothing to agree to
+        var no = new Button { Content = yesText != "" ? "Abbrechen" : "OK" };
         yes.Click += (_, _) => { result = true; dlg.Close(); };
         no.Click += (_, _) => dlg.Close();
         dlg.Content = new StackPanel

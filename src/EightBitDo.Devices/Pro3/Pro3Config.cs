@@ -29,11 +29,17 @@ public sealed class Pro3Config
     public byte[] ToArray() => (byte[])_b.Clone();
     public ReadOnlySpan<byte> Bytes => _b;
 
-    public GamepadMode Mode => (GamepadMode)U16(ModeOffset);
+    public GamepadMode Mode => (GamepadMode)(byte)U16(ModeOffset);
     public int CurrentSlot => U16(SlotOffset);
     public bool IsEnabled(int p) => U32(At(Flag, 4, p)) == EnableFlag;
 
     // ------------------------------------------------------------------ write
+
+    /// <summary>The mode is one field for the whole record: a profile saved next to others takes over theirs,
+    /// otherwise saving one (e.g. an imported file) would switch the mode of all.</summary>
+    public Pro3Profile WithDeviceMode(int p, Pro3Profile prof) =>
+        prof.Mode != Mode && Enum.IsDefined(Mode) && Enumerable.Range(0, ProfileCount).Any(i => i != p && IsEnabled(i))
+            ? prof with { Mode = Mode } : prof;
 
     public void SetProfile(int p, Pro3Profile prof)
     {

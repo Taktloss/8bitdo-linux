@@ -18,6 +18,11 @@ public static class MacroRecording
 
     public static MacroEditorViewModel? Active { get; private set; }
 
+    /// <summary>A save or read is running (it would replace the macro or wait for the same device).</summary>
+    public static Func<bool> DeviceBusy { get; set; } = () => false;
+
+    public static void StopActive() => Active?.StopRecording();
+
     /// <summary>One user of the config interface at a time (save/read, live test, recording, active-slot polling).</summary>
     public static SemaphoreSlim DeviceGate { get; } = new(1, 1);
 
@@ -235,7 +240,7 @@ public partial class MacroEditorViewModel
     [RelayCommand]
     private void InsertPause()
     {
-        if (_steps.Count >= MacroRecorder.MaxSteps) return;
+        if (StepsError != null || _steps.Count >= MacroRecorder.MaxSteps) return;
         int at = _selectedIndex < 0 ? _steps.Count : _selectedIndex + 1;
         _steps.Insert(at, MacroStep.Pause(100));
         Commit(at);
@@ -244,7 +249,7 @@ public partial class MacroEditorViewModel
     [RelayCommand]
     private void AddStep()
     {
-        if (_steps.Count >= MacroRecorder.MaxSteps) return;
+        if (StepsError != null || _steps.Count >= MacroRecorder.MaxSteps) return;
         int at = _selectedIndex < 0 ? _steps.Count : _selectedIndex + 1;
         _steps.Insert(at, MacroStep.Press(Pro3Button.A, 100));
         Commit(at);
@@ -260,10 +265,14 @@ public partial class MacroEditorViewModel
         Commit(to);
     }
 
+    /// <summary>Ends a running recording; the device is released shortly after.</summary>
+    public void StopRecording() { if (IsRecording) _cts?.Cancel(); }
+
     [RelayCommand]
     private void ToggleRecord()
     {
-        if (IsRecording) { _cts?.Cancel(); return; }
+        if (IsRecording) { StopRecording(); return; }
+        if (MacroRecording.DeviceBusy()) { RecordInfo = "Gerade beschäftigt – gleich noch einmal versuchen"; return; }
         var info = MacroRecording.Device();
         if (info == null) { RecordInfo = "Kein Controller verbunden"; return; }
         if (MacroRecording.LiveTestActive) { RecordInfo = "Erst den Tastentest auf der Belegungsseite beenden"; return; }

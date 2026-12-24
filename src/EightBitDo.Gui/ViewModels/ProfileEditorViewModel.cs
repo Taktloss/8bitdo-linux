@@ -67,7 +67,13 @@ public partial class ProfileEditorViewModel : ViewModelBase
         Macros.CollectionChanged += (_, e) =>
         {
             if (e.NewItems != null)
-                foreach (MacroEditorViewModel m in e.NewItems) m.PropertyChanged += (_, _) => { Touch(); UpdateMacroChoices(); };
+                foreach (MacroEditorViewModel m in e.NewItems) m.PropertyChanged += (_, a) =>
+                    {
+                        // selecting a step, the recording display and the like change nothing in the profile
+                        if (a.PropertyName is nameof(MacroEditorViewModel.Name) or nameof(MacroEditorViewModel.Trigger) or nameof(MacroEditorViewModel.Forever)
+                            or nameof(MacroEditorViewModel.Cycles) or nameof(MacroEditorViewModel.IntervalMs) or nameof(MacroEditorViewModel.StepsText)) Touch();
+                        UpdateMacroChoices();
+                    };
             UpdateMacroChoices();
             OnPropertyChanged(nameof(HasMacros));
             OnPropertyChanged(nameof(MacroUsage));
@@ -84,9 +90,23 @@ public partial class ProfileEditorViewModel : ViewModelBase
         Load(null);
     }
 
+    /// <summary>Counts every change by the user, to notice edits made while a save or read was running.</summary>
+    public int Edits { get; private set; }
+
+    /// <summary>Switches the layout without marking the profile as changed.</summary>
+    public void SetUltimate(bool value)
+    {
+        bool was = _loading;
+        _loading = true;
+        try { IsUltimate = value; }
+        finally { _loading = was; }
+    }
+
     private void Touch()
     {
-        if (!_loading) IsDirty = true;
+        if (_loading) return;
+        Edits++;
+        IsDirty = true;
     }
 
     /// <summary>Slot name for the list; empty slots show "leer".</summary>
@@ -299,6 +319,7 @@ public partial class ProfileEditorViewModel : ViewModelBase
         }
         SelectKey(Mapping[0]);
 
+        foreach (var m in Macros) m.StopRecording();
         Macros.Clear();
         foreach (var m in p.Macros) Macros.Add(MacroEditorViewModel.From(m, IsUltimate));
         AddMacroCommand.NotifyCanExecuteChanged();
@@ -356,6 +377,7 @@ public partial class ProfileEditorViewModel : ViewModelBase
     [RelayCommand]
     private void RemoveMacro(MacroEditorViewModel m)
     {
+        m.StopRecording();
         Macros.Remove(m);
         AddMacroCommand.NotifyCanExecuteChanged();
     }

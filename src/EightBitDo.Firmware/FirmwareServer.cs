@@ -39,10 +39,13 @@ public sealed class FirmwareServer : IDisposable, IFirmwareSource
     public static string CacheDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share", "8bitdo-linux", "firmware");
 
+    public static bool IsVendorHost(string host) =>
+        host.Equals("8bitdo.cn", StringComparison.OrdinalIgnoreCase) || host.EndsWith(".8bitdo.cn", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Downloads (or reuses) the file and returns its path after the size and structure check.</summary>
     public async Task<string> DownloadAsync(FirmwareTarget target, FirmwareInfo info, CancellationToken ct = default)
     {
-        if (!Uri.TryCreate(info.Url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.Host.EndsWith("8bitdo.cn"))
+        if (!Uri.TryCreate(info.Url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !IsVendorHost(uri.Host))
             throw new InvalidDataException($"unerwartete Download-Adresse {info.Url}");
         Directory.CreateDirectory(CacheDir);
         var path = Path.Combine(CacheDir, $"{target}_{info.Version}.dat".Replace(' ', '_'));

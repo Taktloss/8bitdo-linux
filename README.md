@@ -114,13 +114,13 @@ Zugriff ohne root: `sudo cp packaging/udev/70-8bitdo.rules /etc/udev/rules.d/ &&
 | `8bitdo-cli record [SEKUNDEN]` | Makro am Controller einspielen, gibt die Schritte als Text aus |
 | `8bitdo-cli gamepad [SEKUNDEN]` | zeigt, was Spiele vom Pad empfangen |
 
-Backups landen automatisch in `~/.local/share/8bitdo-linux/backups`.
+Backups landen automatisch in `~/.local/share/8bitdo-linux/backups`. Seit 1.7.1 enthalten sie auch die Makros; bei älteren sagt `restore`, welche fehlen.
 
 Hängen Receiver und Pro 3 (per Kabel) gleichzeitig dran, wählt `--geraet receiver`, `--geraet kabel` oder
-`--geraet /dev/hidrawN` das Gerät. **Receiver und Pad haben je einen eigenen Config-Speicher**: Ein Firmware-Update
+`--geraet /dev/hidrawN` das Gerät (Ultimate: `--geraet ultimate`). Passen mehrere, bricht der Befehl ab, statt zu raten. **Receiver und Pad haben je einen eigenen Config-Speicher**: Ein Firmware-Update
 des Receivers (z. B. über das Web-Tool) leert dessen Speicher, der im Pad bleibt erhalten. Gleichziehen:
 `8bitdo-cli export 1 p1.json --geraet kabel` (für jedes Profil), dann Kabel abziehen, Pad drahtlos verbinden und
-`8bitdo-cli apply 1 p1.json --apply`. (`restore` schreibt keine Makro-Schritte, und ohne drahtlos verbundenes Pad
+`8bitdo-cli apply 1 p1.json --apply`. (Ohne drahtlos verbundenes Pad
 bestätigt der Receiver das Speichern nicht.)
 
 ### Firmware
@@ -167,7 +167,7 @@ Rücktasten wie am Controller aufgedruckt: `PR`/`PL` = Paddles hinten (in der Wi
 ```
 
 Fehlende Felder bekommen Standardwerte. Sticks werden roh angegeben (0..128 = 0..100 %), Trigger ebenfalls roh (0..255). Vibration geht in Stufen 0–5.
-`mapping`: Taste am Controller → gesendete Taste (X-Input-Namen: A = unten, B = rechts). Die Grifftasten heißen `R4`/`L4` (intern `P1`/`P2`).
+`mapping`: Taste am Controller → gesendete Taste (X-Input-Namen: A = unten, B = rechts). Die Grifftasten heißen `PR`/`PL` (intern `P1`/`P2`), die kleinen Tasten oben `L4`/`R4` (intern `P3`/`P4`).
 
 Die Python-Prototypen in `proto/` bleiben als Referenz- und Testwerkzeuge erhalten.
 

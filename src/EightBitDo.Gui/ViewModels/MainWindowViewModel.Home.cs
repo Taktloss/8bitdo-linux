@@ -43,7 +43,7 @@ public partial class MainWindowViewModel
     public bool ShowMain => !ShowFirmware && Current != null && !ShowPadTest;
     public bool ShowProfiles => Current?.IsConfigurable == true;
     /// <summary>The open controller is the one whose profiles are loaded (they stay loaded while another page is shown).</summary>
-    public bool ShowEditor => Loaded && Current?.Hid is { } h && h.DevicePath == SelectedDevice?.DevicePath;
+    public bool ShowEditor => Loaded && Current?.Hid is { } h && SelectedDevice is { } sel && Pro3Update.IsSamePad(h, sel);
 
     public bool CanReread => ShowProfiles && Current?.Kind != PadKind.UltimateGamepad;
 
@@ -78,9 +78,15 @@ public partial class MainWindowViewModel
         }
         _found = found;
         _chooser.Update(found, DateTime.UtcNow);
+        // unsaved changes wait for a controller that is gone: do not open another one over them without asking
+        if (_chooser.Current is { Hid: { } next, IsConfigurable: true } && SelectedDevice == null && HasUnsaved && Identity(next) != _editorsOf)
+            _chooser.Open(null);
         Current = _chooser.Current;
+        PadTest.ResumeAfterError();
         if (Current == null && Status.StartsWith("Suche", StringComparison.Ordinal)) Status = HasPads ? "Bereit" : "Kein 8BitDo-Controller gefunden";
     }
+
+    private static string PadIdentity(ConnectedPad p) => p.Hid is { } h ? Identity(h) : UltimateIdentity;
 
     private bool CanSwitch() => !Busy;
 
@@ -91,11 +97,9 @@ public partial class MainWindowViewModel
         MenuOpen = false;
         if (pad.SameAs(Current)) { ShowFirmware = false; return; }
         bool replaces = pad.IsConfigurable && SelectedDevice != null && pad.Path != SelectedDevice.DevicePath;
-        if (replaces && Profiles.FirstOrDefault(p => p.IsDirty) is { } dirty)
+        if (HasUnsaved && (replaces || SelectedDevice == null && pad is { Hid: not null, IsConfigurable: true }))
         {
-            if (Confirm == null || !await Confirm($"{pad.Title} öffnen?",
-                    $"{dirty.Number} auf „{Title(SelectedDevice!)}“ hat ungespeicherte Änderungen. Sie gehen verloren, wenn du einen anderen Controller öffnest.",
-                    "Verwerfen und öffnen")) return;
+            if (!await MayReplaceEditorsAsync(pad.Title, PadIdentity(pad))) return;
             if (Busy || !_found.Any(p => p.SameAs(pad))) return;   // changed while the question was open
         }
         if (IsLiveTest) await StopLiveTestAsync();   // an Ultimate goes back into config mode first
@@ -143,7 +147,7 @@ public partial class MainWindowViewModel
                 Status = DemoPad ? "Beispieldaten – echte Geräte werden nicht angesprochen" : "Lese Controller …";
                 break;
             default:
-                if (value.Path != SelectedDevice?.DevicePath) SelectedDevice = value.Hid;   // reads it
+                if (SelectedDevice is not { } sel || !Pro3Update.IsSamePad(value.Hid!, sel)) SelectedDevice = value.Hid;   // reads it
                 else if (Loaded)
                 {
                     DeviceTitle = Title(SelectedDevice!);
@@ -151,7 +155,7 @@ public partial class MainWindowViewModel
                     Status = $"{DeviceTitle} geöffnet";
                     AutoStartLive();
                 }
-                else _ = ReadDeviceAsync();
+                else if (!Busy) _ = ReadAsync(p => !p.IsDirty);
                 break;
         }
     }

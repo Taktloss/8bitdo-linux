@@ -116,18 +116,20 @@ public sealed class SimulatedPad : IReportTransport
     {
         ushort cmd = BinaryPrimitives.ReadUInt16LittleEndian(frame[2..]);
         Commands.Add(cmd);
-        if (cmd == Cmd.Version) Answer(cmd, [100, 0, 0, 0, (byte)_model.PadPid, (byte)(_model.PadPid >> 8)]);
+        if (cmd == Cmd.Version) Answer(cmd, [100, 0, 0, 0, (byte)_model.PadPid, (byte)(_model.PadPid >> 8)], 6, 0);
         if (cmd != Cmd.ReadConfig) return;
         int len = BinaryPrimitives.ReadUInt16LittleEndian(frame[6..]), off = (int)BinaryPrimitives.ReadUInt32LittleEndian(frame[14..]);
-        Answer(cmd, _image.AsSpan(off, Math.Min(len, _image.Length - off)));
+        Answer(cmd, _image.AsSpan(off, Math.Min(len, _image.Length - off)), BinaryPrimitives.ReadUInt32LittleEndian(frame[10..]), (uint)off);
     }
 
-    private void Answer(ushort cmd, ReadOnlySpan<byte> data)
+    private void Answer(ushort cmd, ReadOnlySpan<byte> data, uint total, uint offset)
     {
         var r = new byte[Frame.ReportSize];
         r[0] = Frame.InReportId; r[1] = Frame.Marker; r[2] = 4;
         BinaryPrimitives.WriteUInt16LittleEndian(r.AsSpan(4), cmd);
         BinaryPrimitives.WriteUInt16LittleEndian(r.AsSpan(6), (ushort)data.Length);
+        BinaryPrimitives.WriteUInt32LittleEndian(r.AsSpan(10), total);
+        BinaryPrimitives.WriteUInt32LittleEndian(r.AsSpan(14), offset);
         data.CopyTo(r.AsSpan(Frame.HeaderSize));
         _answers.Enqueue(r);
     }

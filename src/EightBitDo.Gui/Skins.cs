@@ -19,7 +19,7 @@ public static class Skins
     public static string Dir { get; } =
         Environment.GetEnvironmentVariable("EIGHTBITDO_SKIN_DIR") is { Length: > 0 } d
             ? d
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
                 "8bitdo-linux", "skins", "pro3");
 
     public static Bitmap? FrontPhoto { get; } = Load("front.png");

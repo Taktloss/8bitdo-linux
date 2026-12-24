@@ -32,7 +32,21 @@ public sealed class HidrawDevice : IReportTransport
         if (_fd < 0)
             throw new IOException($"{path} lässt sich nicht öffnen (errno {Marshal.GetLastPInvokeError()}). " +
                                   "Fehlt die udev-Regel packaging/udev/70-8bitdo.rules?");
+        // every open node gets all answers, so two users (window and CLI) would disturb each other: one at a time
+        var deadline = Environment.TickCount64 + LockTimeoutMs;
+        while (Native.flock(_fd, LOCK_EX | LOCK_NB) != 0)
+        {
+            int err = Marshal.GetLastPInvokeError();
+            if (err is not (EAGAIN or EINTR)) break;      // no locking here: work without it
+            if (Environment.TickCount64 < deadline) { Thread.Sleep(20); continue; }
+            Dispose();
+            throw new IOException("Der Controller wird gerade von einem anderen Programm benutzt (Oberfläche oder 8bitdo-cli)");
+        }
     }
+
+    private const int LOCK_EX = 2, LOCK_NB = 4;
+    /// <summary>How long to wait for another user of the node; the window's own polling takes a few milliseconds.</summary>
+    private const int LockTimeoutMs = 5000;
 
     public unsafe void Write(ReadOnlySpan<byte> report)
     {
@@ -101,6 +115,9 @@ public sealed class HidrawDevice : IReportTransport
 
         [DllImport("libc", SetLastError = true)]
         public static extern int open([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int flags);
+
+        [DllImport("libc", SetLastError = true)]
+        public static extern int flock(int fd, int operation);
 
         [DllImport("libc", SetLastError = true)]
         public static extern int close(int fd);

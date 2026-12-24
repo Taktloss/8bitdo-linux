@@ -29,7 +29,7 @@ public static class Pro3Update
             if (pad != null) throw new InvalidOperationException("Mehr als ein Pro 3 per Kabel gefunden – bitte nur einen anschließen");
             pad = cand;
             before = v.Firmware;
-            backup = Backups.Save(dev.ReadConfig().ToArray());
+            backup = Backups.Save(dev);
         }
         if (pad == null)
             throw new InvalidOperationException("Kein Pro 3 per USB-Kabel gefunden – bitte den Controller selbst per Kabel anschließen (nicht nur den Receiver)");
@@ -40,8 +40,17 @@ public static class Pro3Update
         return new Pro3Target(pad, before, backup!);
     }
 
+    public static bool IsSamePad(HidrawInfo a, HidrawInfo b) =>
+        (a.DevicePath, a.VendorId, a.ProductId, a.Name) == (b.DevicePath, b.VendorId, b.ProductId, b.Name);
+
     public static FlashResult Run(Pro3Target t, FirmwareFile fw, IProgress<FlashProgress>? progress, Action<string>? log = null)
     {
+        // the node may belong to another device by now (the user had time to replug before confirming)
+        if (!HidrawEnumerator.Enumerate().Any(d => IsSamePad(d, t.Pad)))
+            throw new InvalidOperationException("Der Pro 3 ist nicht mehr an derselben Stelle angeschlossen – nichts geschrieben, bitte neu starten");
+        using (var dev = Pro3Device.Open(t.Pad))
+            if (dev.ReadVersion()?.PadProductId != FirmwareFile.PidPro3)
+                throw new InvalidOperationException("Der Pro 3 meldet sich nicht mehr am Kabel – nichts geschrieben");
         using var hid = new HidrawDevice(t.Pad.DevicePath);
         var link = new HidBootLink(hid, bootMode: false, trace: log);
         return new Pro3Flasher(link, fw, p => progress?.Report(p), log).Run();

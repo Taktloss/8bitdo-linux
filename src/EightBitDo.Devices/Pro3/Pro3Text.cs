@@ -34,8 +34,9 @@ public static class Pro3Text
         foreach (var part in s.Split('+', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             if (part.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
-                mask |= uint.Parse(part[2..], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-            else if (Enum.TryParse<Pro3Button>(part, true, out var b) && Enum.IsDefined(b))
+                mask |= uint.TryParse(part[2..], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var bits)
+                    ? bits : throw new FormatException($"„{part}“ ist kein gültiger Wert");
+            else if (!char.IsAsciiDigit(part[0]) && Enum.TryParse<Pro3Button>(part, true, out var b) && Enum.IsDefined(b))
                 mask |= (uint)b;
             else
                 throw new FormatException($"Unbekannte Taste „{part}“. Erlaubt: {string.Join(", ", Singles)}");

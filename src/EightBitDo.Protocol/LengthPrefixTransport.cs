@@ -14,10 +14,11 @@ public sealed class LengthPrefixTransport(IReportTransport inner) : IReportTrans
 
     public void Write(ReadOnlySpan<byte> frame)
     {
-        // payload length: the frame's len field, unless the crc field says "no payload" (0 = plain, 0xFFFF = empty)
+        // only the two write commands carry data; elsewhere len is the wanted size. The crc field cannot tell them apart:
+        // 0 and 0xFFFF are also valid checksums of real data
+        ushort cmd = BinaryPrimitives.ReadUInt16LittleEndian(frame[2..]);
         ushort len = BinaryPrimitives.ReadUInt16LittleEndian(frame[6..]);
-        ushort crc = BinaryPrimitives.ReadUInt16LittleEndian(frame[8..]);
-        int payload = crc is 0 or 0xFFFF ? 0 : len;
+        int payload = cmd is Cmd.WriteConfig or Cmd.WriteMacro ? len : 0;
         if (payload > MaxPayload) throw new ArgumentException($"höchstens {MaxPayload} Datenbytes mit Längenbyte");
         var f = new byte[Frame.ReportSize];
         f[0] = frame[0];

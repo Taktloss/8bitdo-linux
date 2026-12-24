@@ -103,24 +103,30 @@ public sealed class Pro3Device : IDisposable
         catch (IOException) { /* already gone */ }
     }
 
-    /// <summary>Optional choice for <see cref="OpenFirst"/>: "receiver", "kabel" or a /dev/hidrawN path.</summary>
+    /// <summary>Optional choice for <see cref="OpenFirst"/>: "receiver", "kabel", "ultimate" or a /dev/hidrawN path.</summary>
     public static string? Preferred { get; set; }
 
     public static bool IsReceiver(HidrawInfo info) => info.Name.Contains("Receiver", StringComparison.OrdinalIgnoreCase);
 
-    public static Pro3Device OpenFirst()
+    public static Pro3Device OpenFirst() => Open(Pick(Find().ToList(), Preferred));
+
+    /// <summary>The wanted device; throws when none or more than one fits – never guesses which one is meant.</summary>
+    public static HidrawInfo Pick(IReadOnlyList<HidrawInfo> all, string? preferred)
     {
-        var all = Find().ToList();
-        var pick = Preferred?.ToLowerInvariant() switch
+        var fit = preferred?.ToLowerInvariant() switch
         {
-            null => all.FirstOrDefault(),
-            "receiver" => all.FirstOrDefault(IsReceiver),
-            "kabel" => all.FirstOrDefault(i => !IsReceiver(i)),
-            var path => all.FirstOrDefault(i => i.DevicePath == path),
+            null => all.ToList(),
+            "receiver" => all.Where(i => IsPro3(i) && IsReceiver(i)).ToList(),
+            "kabel" => all.Where(i => !IsReceiver(i)).ToList(),
+            "ultimate" => all.Where(IsUltimateCable).ToList(),
+            _ => all.Where(i => i.DevicePath == preferred).ToList(),
         };
-        return Open(pick ?? throw new IOException(Preferred == null
+        if (fit.Count == 1) return fit[0];
+        if (fit.Count == 0) throw new IOException(preferred == null
             ? "Kein Pro 3 gefunden (Receiver eingesteckt, Pad an?)"
-            : $"Kein Pro 3 für --geraet {Preferred} gefunden"));
+            : $"Kein Controller für --geraet {preferred} gefunden");
+        throw new InvalidOperationException("Mehrere Controller passen – bitte mit --geraet receiver | kabel | ultimate | /dev/hidrawN auswählen:\n" +
+                                            string.Join("\n", fit.Select(i => $"  {i.DevicePath}  {i.Name}")));
     }
 
     public void Dispose() => Client.Dispose();
@@ -151,40 +157,69 @@ public sealed class Pro3Device : IDisposable
     /// </summary>
     public void WriteConfig(Pro3Config cfg, int macroProfile = -1, IReadOnlyList<Pro3Macro>? macros = null)
     {
-        var img = cfg.ToArray();
         if (IsUltimate)
         {
-            WriteUltimate(img, macroProfile, macros);
+            WriteUltimate(cfg.ToArray(), macroProfile, macros);
             return;
         }
+        WritePro3(cfg, macros == null || macroProfile < 0 ? []
+            : macros.Select((m, i) => new MacroData(macroProfile, i, Pro3Config.EncodeSteps(m.Steps))).ToList());
+    }
+
+    private void WritePro3(Pro3Config cfg, IReadOnlyList<MacroData> macros)
+    {
+        var img = cfg.ToArray();
+        ushort Sub(MacroData m) => (ushort)((byte)cfg.Mode << 8 | m.Profile);
         using (Client.PauseReports())
         {
             Client.WriteConfig(0, img, img.Length);
             Client.Commit();
-            if (macros != null && macroProfile >= 0)
+            foreach (var m in macros)
             {
-                ushort sub = (ushort)((byte)cfg.Mode << 8 | macroProfile);
-                for (int i = 0; i < macros.Count; i++)
-                {
-                    Client.EraseMacro(sub, i);
-                    Client.WriteMacro(sub, i, Pro3Config.EncodeSteps(macros[i].Steps));
-                }
+                Client.EraseMacro(Sub(m), m.Index);
+                Client.WriteMacro(Sub(m), m.Index, m.Steps);
             }
         }
         var back = Client.ReadConfig(Pro3Layout.Size);
         if (!SameIgnoringSlot(back, img))
             throw new IOException("Zurückgelesene Config weicht vom geschriebenen Image ab");
-        if (macros != null && macroProfile >= 0)
-        {
-            ushort sub = (ushort)((byte)cfg.Mode << 8 | macroProfile);
+        if (macros.Count == 0) return;
+        using (Client.PauseReports())
+            foreach (var m in macros)
+                if (!Client.ReadMacro(Sub(m), m.Index, m.Steps.Length).AsSpan().SequenceEqual(m.Steps))
+                    throw new IOException($"Makro {m.Index + 1} in Profil {m.Profile + 1}: zurückgelesene Schritte weichen ab");
+    }
+
+    /// <summary>Complete state for a backup. With <paramref name="allowMissingMacros"/> macros that cannot be read
+    /// (controller off) are left out, see <see cref="ConfigBackup.MissingMacros"/>; before a write they are required.</summary>
+    public ConfigBackup ReadBackup(bool allowMissingMacros = false)
+    {
+        var cfg = ReadConfig();
+        if (IsUltimate) return new ConfigBackup(_cableImage!);
+        var macros = new List<MacroData>();
+        var wanted = (from p in Enumerable.Range(0, Pro3Layout.ProfileCount) where cfg.IsEnabled(p)
+                      from i in Enumerable.Range(0, Pro3Layout.MacroSlots)
+                      let h = cfg.MacroHeader(p, i) where h != null select (p, i, h.Steps)).ToList();
+        if (wanted.Count > 0)
             using (Client.PauseReports())
-                for (int i = 0; i < macros.Count; i++)
+                try
                 {
-                    var want = Pro3Config.EncodeSteps(macros[i].Steps);
-                    if (!Client.ReadMacro(sub, i, want.Length).AsSpan().SequenceEqual(want))
-                        throw new IOException($"Makro {i}: zurückgelesene Schritte weichen ab");
+                    foreach (var (p, i, steps) in wanted)
+                        macros.Add(new MacroData(p, i, Client.ReadMacro((ushort)((byte)cfg.Mode << 8 | p), i, steps * MacroStep.Size)));
                 }
-        }
+                catch (IOException) when (allowMissingMacros) { }
+        return new ConfigBackup(cfg.ToArray(), macros);
+    }
+
+    /// <summary>Puts a backup back, including the macros it contains, and verifies it.</summary>
+    public void Restore(ConfigBackup b)
+    {
+        if (b.IsUltimate != IsUltimate)
+            throw new InvalidOperationException($"Die Sicherung stammt von einem {(b.IsUltimate ? "Ultimate Bluetooth" : "Pro 3")}, " +
+                                                $"angeschlossen ist ein {(IsUltimate ? "Ultimate Bluetooth" : "Pro 3")} – nichts geschrieben");
+        if (!IsUltimate) WritePro3(b.Config, b.Macros);
+        else if (b.IsOldUltimate) WriteUltimate(b.Image, -1, null);
+        else WriteCable(b.Image);
     }
 
     /// <summary>cmd 6 sub 0x15: the Ultimate's commit (the Pro 3 uses 0x123); acked within ~100 ms.</summary>
@@ -196,6 +231,11 @@ public sealed class Pro3Device : IDisposable
         var cable = UltimateLayout.CompressCable(img, _cableImage);
         // macros are part of the record here; other profiles keep theirs (from the controller's own image)
         if (macros != null && macroProfile >= 0) UltimateMacros.Write(cable, macroProfile, macros);
+        WriteCable(cable);
+    }
+
+    private void WriteCable(byte[] cable)
+    {
         // as the Ultimate Software V1: plain write (per-chunk CRC in the frame), commit, no record CRC
         Client.WriteConfig(0, cable, cable.Length);
         Client.Send(Frame.Plain(Cmd.Commit, UltimateCommitSub));
@@ -226,26 +266,24 @@ public sealed class Pro3Device : IDisposable
 
     /// <summary>
     /// Creates/overwrites one profile on the device (other profiles stay as they are) and verifies it.
-    /// Returns the config image before the change, so callers can keep it as backup.
+    /// Callers save a backup first (<see cref="Backups.Save(Pro3Device)"/>).
     /// </summary>
-    public byte[] WriteProfile(int profile, Pro3Profile prof)
+    public void WriteProfile(int profile, Pro3Profile prof)
     {
         if (prof.Macros.Any(m => m.Steps.Count == 0)) throw new ArgumentException("Makro ohne Schritte");
         var before = ReadConfig();
         var cfg = new Pro3Config(before.ToArray());
-        cfg.SetProfile(profile, prof);
+        cfg.SetProfile(profile, cfg.WithDeviceMode(profile, prof));
         WriteConfig(cfg, profile, prof.Macros);
-        return before.ToArray();
     }
 
-    /// <summary>Deletes one profile on the device. Returns the previous image (backup).</summary>
-    public byte[] DeleteProfile(int profile)
+    /// <summary>Deletes one profile on the device. Callers save a backup first.</summary>
+    public void DeleteProfile(int profile)
     {
         var before = ReadConfig();
         var cfg = new Pro3Config(before.ToArray());
         cfg.ClearProfile(profile);
         WriteConfig(cfg, IsUltimate ? profile : -1, IsUltimate ? [] : null);
-        return before.ToArray();
     }
 
     /// <summary>Starts live mode; dispose to return to normal input. Poll with <see cref="PollLive"/>.</summary>

@@ -65,10 +65,11 @@ public partial class MainWindowViewModel : ViewModelBase
         Firmware.AfterFlash = () => Busy = false;
         Dispatcher.UIThread.Post(() => _ = Firmware.StartAsync(), DispatcherPriority.Background);
         MacroRecording.Device = () => SelectedDevice;
+        MacroRecording.DeviceBusy = () => Busy;
         MacroRecording.ActiveChanged += active =>
         {
             Busy = active;
-            Status = active ? "● Makro-Aufnahme läuft – Tasten am Controller drücken, dann „Stopp“" : Status;
+            Status = active ? "● Makro-Aufnahme läuft – Tasten am Controller drücken, dann „Stopp“" : Status.StartsWith('●') ? "Makro-Aufnahme beendet" : Status;
         };
     }
 
@@ -89,6 +90,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanOpenUltimate))]
     private async Task OpenUltimateAsync()
     {
+        if (!await MayReplaceEditorsAsync("Ultimate Bluetooth", UltimateIdentity) || Busy) return;
         await RunAsync("Schalte den Ultimate in den Einstellungsmodus (Controller rüttelt kurz) …",
             () => Pro3Device.EnterUltimateConfig(),
             r => r == null ? "Ultimate nicht erreicht – Kabel prüfen und noch einmal versuchen" : "Ultimate im Einstellungsmodus");
@@ -109,9 +111,40 @@ public partial class MainWindowViewModel : ViewModelBase
         RefreshDevices();
     }
 
+    /// <summary>Asked before the window closes: false keeps it open. Never cuts off a write, and ends live mode and
+    /// recordings first so the controller does not stay silent.</summary>
+    /// <param name="ask">false when the session ends: no questions then.</param>
+    public async Task<bool> PrepareCloseAsync(bool ask)
+    {
+        if (Firmware.Flashing)
+        {
+            if (Firmware.Cards.Any(c => c.IsWaiting)) Firmware.CancelWaitCommand.Execute(null);   // nothing written yet
+            else if (ask)
+            {
+                ShowFirmware = true;
+                if (Confirm != null)
+                    await Confirm("Firmware-Update läuft", "Bitte warten, bis es fertig ist. Ein Abbruch kann den Controller unbrauchbar machen. Kabel stecken lassen.", "");
+                return false;
+            }
+            while (Firmware.Flashing) await Task.Delay(100);
+        }
+        MacroRecording.StopActive();
+        while (Busy) await Task.Delay(50);   // a running save, or the recording handing over its steps
+        if (ask && Profiles.FirstOrDefault(p => p.IsDirty) is { } dirty && Confirm != null
+            && !await Confirm("Ohne Speichern beenden?", $"{dirty.Number} hat ungespeicherte Änderungen. Sie gehen beim Beenden verloren.", "Beenden")) return false;
+        while (Busy) await Task.Delay(50);
+        if (IsLiveTest)
+        {
+            _exiting = true;                 // an Ultimate is a gamepad right now and should stay one
+            await StopLiveTestAsync();
+        }
+        return true;
+    }
+
     /// <summary>Called when the window closes: never leave the Ultimate stuck in config mode.</summary>
     public void OnExit()
     {
+        MacroRecording.StopActive();
         if (IsLiveTest && _liveUltimate) { _exiting = true; StopLiveTest(); return; }   // already a gamepad
         // also when another controller was opened meanwhile
         if (Devices.FirstOrDefault(Pro3Device.IsUltimateCable) is not { } info) return;
@@ -176,10 +209,12 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void RefreshConfigurable(List<HidrawInfo> found)
     {
-        if (found.Select(d => d.DevicePath).SequenceEqual(Devices.Select(d => d.DevicePath))) return;
+        // the node name alone is not enough: another controller can get the same one
+        if (found.Count == Devices.Count && found.Zip(Devices).All(p => Pro3Update.IsSamePad(p.First, p.Second))) return;
+        var before = Devices.ToList();
         Devices.Clear();
         foreach (var d in found) Devices.Add(d);
-        if (SelectedDevice == null || found.Any(d => d.DevicePath == SelectedDevice.DevicePath)) return;
+        if (SelectedDevice == null || found.Any(d => Pro3Update.IsSamePad(d, SelectedDevice))) return;
         // Ultimate came back from a macro recording on another hidraw node: keep the (unsaved) editor state
         if (Loaded && Pro3Device.IsUltimateCable(SelectedDevice) && found.FirstOrDefault(Pro3Device.IsUltimateCable) is { } again)
         {
@@ -188,10 +223,32 @@ public partial class MainWindowViewModel : ViewModelBase
             _keepEditors = false;
             return;
         }
-        bool lost = Profiles.Any(p => p.IsDirty);
+        // a receiver re-enumerates (often as another product) whenever its controller is switched on or off
+        var same = found.Where(d => Identity(d) == Identity(SelectedDevice) && !before.Any(b => Pro3Update.IsSamePad(b, d))).ToList();
+        if (same.Count == 1) { SelectedDevice = same[0]; return; }
         SelectedDevice = null;
         DeviceDetails = "Getrennt";
-        Status = lost ? "Controller getrennt – ungespeicherte Änderungen sind verloren" : "Controller getrennt";
+        Status = HasUnsaved ? "Controller getrennt – ungespeicherte Änderungen bleiben hier, bis er wieder da ist" : "Controller getrennt";
+    }
+
+    private const string UltimateIdentity = "ultimate";
+    /// <summary>Stays the same when a device comes back on another node or in another mode.</summary>
+    private static string Identity(HidrawInfo d) => Pro3Device.IsUltimateCable(d) ? UltimateIdentity : Pro3Device.IsReceiver(d) ? "pro3-receiver" : "pro3-kabel";
+    /// <summary>Whose profiles are in the editors, also while that controller is gone.</summary>
+    private string? _editorsOf;
+    private bool HasUnsaved => Profiles.Any(p => p.IsDirty);
+
+    /// <summary>Asks before unsaved changes of a controller that is not connected right now get replaced.</summary>
+    private async Task<bool> MayReplaceEditorsAsync(string title, string identity)
+    {
+        if (Profiles.FirstOrDefault(p => p.IsDirty) is not { } dirty || (SelectedDevice == null && _editorsOf == identity)) return true;
+        var owner = _editorsOf == UltimateIdentity ? "Ultimate Bluetooth" : "Pro 3";
+        if (Confirm == null || !await Confirm($"{title} öffnen?",
+                $"{dirty.Number} auf „{owner}“ hat ungespeicherte Änderungen. Sie gehen verloren, wenn du einen anderen Controller öffnest.",
+                "Verwerfen und öffnen")) return false;
+        _editorsOf = null;
+        foreach (var p in Profiles) p.Load(null);
+        return true;
     }
 
     partial void OnSelectedDeviceChanged(HidrawInfo? value)
@@ -200,16 +257,22 @@ public partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsUltimate));
         OnPropertyChanged(nameof(CanMacros));
         OnPropertyChanged(nameof(ShowLiveSource));
-        foreach (var p in Profiles) p.IsUltimate = IsUltimate;
         OnPropertyChanged(nameof(ShowEditor));
         if (_keepEditors) return;
         Loaded = false;
         LiveInfo = LiveIdle;
-        foreach (var p in Profiles) p.Load(null);   // nothing of the previous controller stays behind
+        // unsaved changes wait for their controller; apart from that nothing of the previous one stays behind
+        bool keep = HasUnsaved && (value == null || Identity(value) == _editorsOf);
+        if (value != null)
+        {
+            _editorsOf = Identity(value);
+            foreach (var p in Profiles) p.SetUltimate(IsUltimate);
+        }
+        if (!keep) foreach (var p in Profiles) p.Load(null);
         if (value == null) return;
         DeviceTitle = Title(value);
         DeviceDetails = value.Name;
-        _ = ReadDeviceAsync();
+        _ = ReadAsync(p => !p.IsDirty);
     }
 
     private bool CanUseDevice() => !Busy && SelectedDevice != null;
@@ -217,9 +280,17 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanUseDevice))]
     private async Task ReadDeviceAsync()
     {
+        if (!Loaded) { await ReadAsync(p => !p.IsDirty); return; }   // second try after an error: nothing to discard
+        if (HasUnsaved && (Confirm == null || !await Confirm("Neu vom Controller lesen?",
+                "Ungespeicherte Änderungen werden durch den Stand auf dem Controller ersetzt.", "Verwerfen und lesen"))) return;
+        if (!Busy) await ReadAsync(_ => true);
+    }
+
+    /// <summary>Reads the controller and loads the wanted profiles into their editors.</summary>
+    private async Task ReadAsync(Func<ProfileEditorViewModel, bool> wanted)
+    {
         if (SelectedDevice is not { } info) return;
-        if (Profiles.Any(p => p.IsDirty))
-            Status = "Hinweis: ungespeicherte Änderungen wurden durch den Gerätestand ersetzt";
+        var edits = Profiles.Select(p => p.Edits).ToList();
         await RunAsync("Lese Controller …", () =>
         {
             using var dev = Pro3Device.Open(info);
@@ -233,9 +304,10 @@ public partial class MainWindowViewModel : ViewModelBase
             _configDetails = DeviceDetails = r.version == null
                 ? info.Name
                 : $"Firmware {r.version.Firmware:0.00} · {info.Name.Replace("8BitDo 8BitDo", "8BitDo")}";
-            for (int i = 0; i < Pro3Layout.ProfileCount; i++) Profiles[i].Load(r.profiles[i]);
+            for (int i = 0; i < Pro3Layout.ProfileCount; i++) 
+                if (wanted(Profiles[i]) && Profiles[i].Edits == edits[i]) Profiles[i].Load(r.profiles[i]);   // not over newer changes
             ApplyActiveSlot(r.cfg.CurrentSlot);
-            FollowActive(Profiles.ToList().FindIndex(p => p.IsActive));
+            if (!Loaded) FollowActive(Profiles.ToList().FindIndex(p => p.IsActive));
             Loaded = true;
             if (Pro3Device.IsUltimateCable(info))
             {
@@ -313,16 +385,20 @@ public partial class MainWindowViewModel : ViewModelBase
         Pro3Profile prof;
         try { prof = ed.ToProfile(); }
         catch (FormatException e) { Status = "Nicht gespeichert: " + e.Message; return; }
+        int edits = ed.Edits;
 
         await RunAsync($"Speichere {ed.Number} …", () =>
         {
             using var dev = Pro3Device.Open(info);
-            var backup = Backups.Save(dev.ReadConfig().ToArray(), IsUltimate ? "ultimate" : "pro3");
+            CheckStillThere(info);
+            var backup = Backups.Save(dev);
             dev.WriteProfile(ed.Index, prof);
             return backup;
         }, backup =>
         {
             ed.Exists = true;
+            if (ed.Edits != edits)
+                return $"✅ {ed.Number} gespeichert – was du währenddessen geändert hast, ist noch nicht gespeichert";
             ed.IsDirty = false;
             return IsUltimate
                 ? $"✅ {ed.Number} gespeichert und geprüft · wirkt nach „Controller freigeben“ · Backup: {Path.GetFileName(backup)}"
@@ -336,22 +412,39 @@ public partial class MainWindowViewModel : ViewModelBase
         ed ??= SelectedProfile;
         if (SelectedDevice is not { } info || ed == null) return;
         if (!ed.Exists) { ed.Load(null); Status = $"{ed.Number} ist leer"; return; }
+        bool writing = false;
         await RunAsync($"Lösche {ed.Number} …", () =>
         {
             using var dev = Pro3Device.Open(info);
-            return dev.DeleteProfile(ed.Index);
-        }, before =>
+            CheckStillThere(info);
+            var backup = Backups.Save(dev);
+            writing = true;
+            dev.DeleteProfile(ed.Index);
+            return backup;
+        }, backup =>
         {
-            var backup = Backups.Save(before, Pro3Device.IsUltimateCable(info) ? "ultimate" : "pro3");
+            writing = false;
             ed.Load(null);
             return $"🗑 {ed.Number} gelöscht · Backup: {Path.GetFileName(backup)}";
         });
+        if (!writing || SelectedDevice == null) return;
+        // failed half way: show what is really on the controller, but keep the message
+        var error = Status;
+        await ReadAsync(p => p == ed || !p.IsDirty);
+        Status = error;
+    }
+
+    /// <summary>The node may have been handed to another controller since the last look at the devices.</summary>
+    private static void CheckStillThere(HidrawInfo info)
+    {
+        if (!HidrawEnumerator.Enumerate().Any(d => Pro3Update.IsSamePad(d, info)))
+            throw new IOException("Der Controller ist nicht mehr an derselben Stelle angeschlossen – nichts geschrieben");
     }
 
     [RelayCommand]
     private void RevertProfile()
     {
-        if (SelectedProfile is { IsDirty: true }) _ = ReadDeviceAsync();
+        if (SelectedProfile is { IsDirty: true } ed && !Busy) _ = ReadAsync(p => p == ed);
     }
 
     // ---- JSON
@@ -366,7 +459,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public void ImportIntoSelected(string json, string fileName, Pro3Parts parts = Pro3Parts.All)
     {
         var ed = SelectedProfile ?? throw new InvalidOperationException();
-        ed.Load(Pro3ProfileJson.ApplyTo(ed.ToProfile(), json, parts), ed.Exists);
+        ed.Load(Pro3ProfileJson.ApplyTo(ed.ToProfile(), json, parts, IsUltimate), ed.Exists);
         ed.IsDirty = true;
         Status = $"„{fileName}“ in {ed.Number} übernommen – noch nicht auf dem Controller gespeichert";
     }

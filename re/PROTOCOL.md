@@ -63,7 +63,7 @@ Die Tabelle `DAT_10c4c0ac` = `{0x0000, 0xA001}`.
 | 2 | 2 | `kind` = `0x0004` (Antwort) |
 | 4 | 2 | Echo von `cmd` |
 | 6 | 4 | Länge der Nutzdaten (bei der Pro-3-Familie nur die unteren 16 Bit) |
-| 10 | 8 | (Offset / Total, noch nicht ausgewertet) |
+| 10 | 8 | `total` (u32) und `offset` (u32), Echo der Anfrage ✅ (Lesen, Schreiben, `0x103`, `0x104`; `0x000B` schickt offset 0). Damit lassen sich verspätete Antworten erkennen |
 | 18 | n | Nutzdaten |
 
 ## Kommandos

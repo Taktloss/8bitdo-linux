@@ -20,7 +20,7 @@ public partial class MainWindowViewModel
 
     partial void OnOtherPadChanged(PadSnapshot? value)
     {
-        if (value == null) return;
+        if (value == null || Current?.Kind != PadKind.ReadOnly) return;
         DeviceTitle = value.Model.Name;
         DeviceDetails = "Nur Anzeige – es wird nichts geschrieben";
     }
@@ -63,16 +63,18 @@ public partial class MainWindowViewModel
     private async Task ReadOtherPadAsync(HidrawInfo info)
     {
         _otherReading = true;
+        // the user may have opened another controller while this one was still answering
+        bool StillOpen() => Current is { Kind: PadKind.ReadOnly, Hid: { } h } && Pro3Update.IsSamePad(h, info);
         try
         {
             var pad = await Task.Run(() => ReadOnlyPad.Read(info));
-            if (_otherPath != info.DevicePath) return;
+            if (_otherPath != info.DevicePath || !StillOpen()) return;
             OtherPad = pad;
             Status = pad == null ? "8BitDo-Gerät gefunden, aber kein bekannter Controller – ist er eingeschaltet?" : $"{pad.Model.Name} gelesen (nur Anzeige)";
         }
         catch (Exception e) when (e is IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException)
         {
-            Status = "Fehler: " + e.Message;
+            if (StillOpen()) Status = "Fehler: " + e.Message;
         }
         finally { _otherReading = false; }
     }

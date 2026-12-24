@@ -86,6 +86,9 @@ public sealed class PadChooser
     private const int Grace = 2;
     private static readonly TimeSpan ReturnWindow = TimeSpan.FromSeconds(30);
 
+    private List<ConnectedPad> _last = [];
+    /// <summary>Other devices that were already there when the open one vanished; they are not it coming back.</summary>
+    private HashSet<string> _others = [];
     private int _openable, _missing;
     private string? _returnTo;
     private DateTime _returnUntil;
@@ -99,10 +102,15 @@ public sealed class PadChooser
     {
         int before = _openable;
         var open = pads.Where(p => p.CanOpen).ToList();
+        var last = _last;
+        _last = open;
         _openable = open.Count;
         if (Current is { } cur)
         {
-            if (open.FirstOrDefault(p => p.Key == cur.Key) is { } again)
+            // of two identical pads the keys can change places when one is unplugged, so the node decides first
+            if (_missing == 0) _others = last.Where(p => p.Path != null && p.Path != cur.Path).Select(p => p.Path!).ToHashSet();
+            var again = open.FirstOrDefault(p => p.Path != null && p.Path == cur.Path && BaseKey(p.Key) == BaseKey(cur.Key)) ?? Returned(open, cur.Key);
+            if (again != null)
             {
                 _missing = 0;
                 if (!again.SameAs(cur)) Current = again;
@@ -114,7 +122,12 @@ public sealed class PadChooser
             _returnUntil = now + ReturnWindow;
             return;
         }
-        if (_returnTo != null && now <= _returnUntil && open.FirstOrDefault(p => p.Key == _returnTo) is { } back) Open(back);
+        if (_returnTo != null && now <= _returnUntil && Returned(open, _returnTo) is { } back) Open(back);
         else if (before == 0 && open.Count == 1) Open(open[0]);
     }
+
+    private ConnectedPad? Returned(List<ConnectedPad> open, string key) =>
+        open.FirstOrDefault(p => BaseKey(p.Key) == BaseKey(key) && (p.Path == null || !_others.Contains(p.Path)));
+
+    private static string BaseKey(string key) => key.Split('#')[0];
 }

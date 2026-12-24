@@ -40,7 +40,11 @@ public sealed class AppUpdateCheck(Func<CancellationToken, Task<AppRelease?>> so
 
     private CacheFile? Load()
     {
-        try { return File.Exists(cachePath) ? JsonSerializer.Deserialize<CacheFile>(File.ReadAllText(cachePath)) : null; }
+        try
+        {
+            var c = File.Exists(cachePath) ? JsonSerializer.Deserialize<CacheFile>(File.ReadAllText(cachePath)) : null;
+            return c?.Release is { Tag: not null, Url: not null } ? c : null;
+        }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return null; }
     }
 
@@ -52,7 +56,7 @@ public sealed class AppUpdateCheck(Func<CancellationToken, Task<AppRelease?>> so
     public async Task<AppRelease> CheckAsync(DateTimeOffset now, CancellationToken ct = default)
     {
         var r = await source(ct) ?? throw new InvalidDataException("GitHub hat keine Version genannt");
-        if (r.Version == null || !r.Url.StartsWith(RepoUrl + "/", StringComparison.OrdinalIgnoreCase))
+        if (r.Tag == null || r.Url == null || r.Version == null || !r.Url.StartsWith(RepoUrl + "/", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("unerwartete Antwort von GitHub");
         try
         {

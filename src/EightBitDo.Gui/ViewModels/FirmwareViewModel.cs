@@ -150,7 +150,7 @@ public partial class FirmwareViewModel : ObservableObject
         {
             var app = CheckAppAsync();
             var r = await _check.CheckAsync(Cards.Select(c => c.Target), DateTimeOffset.Now, CancellationToken.None);
-            Apply(r, DateTimeOffset.Now);
+            Apply(r, r.All(x => x.Error != null) ? _check.LastChecked : DateTimeOffset.Now);
             await app;
         }
         finally { Checking = false; }

@@ -97,6 +97,12 @@ public partial class PadTestViewModel : ObservableObject
         Restart();
     }
 
+    /// <summary>Unplugged and back on the same node looks like the same pad: start reading again.</summary>
+    public void ResumeAfterError()
+    {
+        if (_active && Error != null) Restart();
+    }
+
     [RelayCommand]
     private void Reset()
     {
